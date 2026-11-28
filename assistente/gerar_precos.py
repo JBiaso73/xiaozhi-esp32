@@ -23,7 +23,8 @@ from collections import defaultdict
 from pathlib import Path
 
 PAGINA = "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/precos"
-NAVEGADOR = "Mozilla/5.0 (compatible; AssistenteSophia/1.0; +https://jdbteck.com.br)"
+NAVEGADOR = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+             "Chrome/130.0 Safari/537.36")
 IGNORAR = {"de", "da", "do", "das", "dos", "com", "sem", "para", "e"}
 # Nomes de sal e de hidratação: aparecem em milhares de remédios e não servem para achar um.
 # A MESMA lista está no aparelho (internet_texto.cc, kSais).
@@ -57,9 +58,27 @@ def chaves(substancia: str, produto: str):
 
 
 def baixar(url: str) -> bytes:
-    pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR})
-    with urllib.request.urlopen(pedido, timeout=180) as resposta:
-        return resposta.read()
+    """Usa o curl (o site do governo às vezes recusa o cliente do Python) e tenta algumas vezes."""
+    import shutil
+    import subprocess
+    import time
+
+    for tentativa in range(1, 6):
+        if shutil.which("curl"):
+            r = subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "300", "-A", NAVEGADOR,
+                                "-H", "Accept-Language: pt-BR,pt;q=0.9", url], capture_output=True)
+            if r.returncode == 0 and r.stdout:
+                return r.stdout
+            print(f"Tentativa {tentativa}: curl falhou ({r.returncode}) {r.stderr.decode(errors='replace')[:200]}")
+        else:
+            try:
+                pedido = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR})
+                with urllib.request.urlopen(pedido, timeout=180) as resposta:
+                    return resposta.read()
+            except OSError as erro:
+                print(f"Tentativa {tentativa}: {erro}")
+        time.sleep(10 * tentativa)
+    sys.exit(f"Não consegui baixar {url}")
 
 
 def lista_mais_recente(destino: Path) -> Path:
