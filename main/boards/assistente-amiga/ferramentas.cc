@@ -4,6 +4,7 @@
 #include "ferramentas.h"
 #include "config.h"
 #include "internet.h"
+#include "servo.h"
 
 #include "application.h"
 #include "assets/lang_config.h"
@@ -28,6 +29,7 @@
 #include <expected>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #define TAG "Assistente"
@@ -531,11 +533,13 @@ void RegistrarFerramentas() {
         });
 
     RegistrarFerramentasInternet();
+    RegistrarFerramentaServo();
 }
 
 void IniciarVigia() {
     // Pilha em RAM interna: a tarefa grava na NVS (memória flash).
     xTaskCreatePinnedToCore(TarefaVigia, "assistente_vigia", 10240, nullptr, 2, nullptr, 0);
+    IniciarServo();
 }
 
 void EncerrarConversaAgora() {
@@ -557,6 +561,20 @@ void InformarCanais(float energia_esquerda, float energia_direita, bool usando_d
         ESP_LOGW(TAG, "Microfone: usando o canal %s (confira o pino L/R do INMP441 no GND)",
                  usando_direito ? "DIREITO" : "esquerdo");
     }
+}
+
+bool SomAgora() {
+    const int atual = g_mic_atual;
+    const int fundo = g_mic_fundo;
+    return atual > -500 && atual > fundo + 120;  // mais de 12 dB acima do fundo e acima de -50 dBFS
+}
+
+std::string EnderecoRepositorio() {
+    constexpr std::string_view kFim = "/ota/manifest.json";
+    if (!g_ota_url.ends_with(kFim)) {
+        return "";
+    }
+    return g_ota_url.substr(0, g_ota_url.size() - kFim.size());
 }
 
 int DeslocamentoMic() {

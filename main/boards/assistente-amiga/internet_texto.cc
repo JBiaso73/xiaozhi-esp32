@@ -526,6 +526,10 @@ Local SepararLocal(std::string_view texto) {
     return local;
 }
 
+std::string SemAcento(std::string_view texto) {
+    return Normalizar(texto);
+}
+
 bool ContemSemAcento(std::string_view texto, std::string_view trecho) {
     if (trecho.empty()) {
         return true;

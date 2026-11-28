@@ -5,8 +5,10 @@
 
 #include "internet.h"
 
+#include "ferramentas.h"
 #include "internet_json.h"
 #include "internet_texto.h"
+#include "remedios.h"
 
 #include "board.h"
 #include "mcp_server.h"
@@ -311,6 +313,41 @@ ToolResult FerramentaCotacao(const std::string& moedas) {
     return *resposta + "\nDiga só os valores pedidos, arredondando os centavos como numa conversa.";
 }
 
+// ----------------------------------------------------------------------------
+// Preço de remédios (tabela CMED no ramo "precos" do GitHub)
+// ----------------------------------------------------------------------------
+ToolResult FerramentaPrecoRemedio(const std::string& remedio_bruto) {
+    const std::string remedio = Limitar(remedio_bruto, 120);
+    const std::string base = EnderecoRepositorio();
+    if (base.empty()) {
+        return std::string("A tabela de preços ainda não foi configurada neste aparelho.");
+    }
+    const auto chaves = remedios::Chaves(remedio);
+    if (chaves.empty()) {
+        return std::unexpected(std::string("Diga o nome do remédio."));
+    }
+    std::string erro;
+    for (const auto& chave : chaves) {
+        auto arquivo = Baixar(base + "/precos/p/" + chave + ".tsv");
+        if (!arquivo) {
+            if (arquivo.error() != "HTTP 404") {
+                erro = arquivo.error();
+            }
+            continue;
+        }
+        std::string resposta = remedios::Responder(*arquivo, remedio);
+        if (!resposta.empty()) {
+            return resposta;
+        }
+    }
+    if (!erro.empty()) {
+        return Falhou("a tabela de preços", erro);
+    }
+    return std::string("Não encontrei \"") + remedio +
+           "\" na tabela oficial de preços (CMED). Pode ser outro nome comercial, um produto sem preço "
+           "regulado (como enxaguantes e cremes dentais) ou só de uso hospitalar. Peça o nome da substância.";
+}
+
 }  // namespace
 
 void RegistrarFerramentasInternet() {
@@ -351,6 +388,16 @@ void RegistrarFerramentasInternet() {
         "etc. Sem 'moedas', traz dólar e euro.",
         PropertyList({Property("moedas", kPropertyTypeString, std::string("USD,EUR"))}),
         [](const PropertyList& p) -> ToolResult { return FerramentaCotacao(p["moedas"].value<std::string>()); });
+
+    mcp.AddTool(
+        "self.odonto.preco_remedio",
+        "Preço de um remédio pela tabela oficial da CMED/Anvisa: o Preço Máximo ao Consumidor em São Paulo, "
+        "atualizado todo mês, com genéricos, similares e o de referência. Use quando perguntarem quanto "
+        "custa um remédio. Informe o nome (substância ou marca) e, se ela disser, a dose e a forma (ex.: "
+        "'amoxicilina 500 cápsula', 'nimesulida 100', 'lidocaína com epinefrina', 'Toragesic'). Não existe "
+        "preço das farmácias próximas: explique que é o teto legal e que costuma sair mais barato.",
+        PropertyList({Property("remedio", kPropertyTypeString).SetMaxLength(160)}),
+        [](const PropertyList& p) -> ToolResult { return FerramentaPrecoRemedio(p["remedio"].value<std::string>()); });
 }
 
 }  // namespace assistente

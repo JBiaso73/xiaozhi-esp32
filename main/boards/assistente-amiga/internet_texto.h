@@ -62,6 +62,9 @@ struct Local {
 };
 Local SepararLocal(std::string_view texto);
 
+// Minúsculas e sem acentos ("Lidocaína" -> "lidocaina").
+std::string SemAcento(std::string_view texto);
+
 // Compara ignorando maiúsculas e acentos comuns do português.
 bool ContemSemAcento(std::string_view texto, std::string_view trecho);
 

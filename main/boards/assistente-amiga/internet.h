@@ -6,6 +6,7 @@
 //  - self.internet.noticias    manchetes e notícias de um assunto (Google Notícias, RSS)
 //  - self.internet.pesquisar   fatos e acontecimentos (Wikipédia + Google Notícias)
 //  - self.internet.cotacao     câmbio em reais (open.er-api.com)
+//  - self.odonto.preco_remedio preço máximo oficial de remédios em SP (tabela CMED, ramo "precos")
 
 namespace assistente {
 
