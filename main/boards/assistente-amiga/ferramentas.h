@@ -10,6 +10,7 @@
 //  - "sinal de vida" a cada poucos minutos, para o dono saber se está online
 //  - nível do microfone no painel (diagnóstico à distância)
 //  - modo vigia: fora do horário, barulho forte gera um e-mail de aviso
+//  - internet: clima, notícias, pesquisa e câmbio (ver internet.h)
 
 #include <cstdint>
 

@@ -3,6 +3,7 @@
 
 #include "ferramentas.h"
 #include "config.h"
+#include "internet.h"
 
 #include "application.h"
 #include "assets/lang_config.h"
@@ -528,6 +529,8 @@ void RegistrarFerramentas() {
             cJSON_AddStringToObject(dados, "trecho", p["trecho"].value<std::string>().c_str());
             return AcaoComTexto("cancelar", dados);
         });
+
+    RegistrarFerramentasInternet();
 }
 
 void IniciarVigia() {
