@@ -1,0 +1,66 @@
+CAIXA DA SOPHIA — "cabeça sobre base"  (JDB Teck)
+=================================================
+
+ARQUIVOS
+  sophia_caixa.scad        projeto editável (OpenSCAD, grátis): todas as medidas no topo
+  sophia_base.stl          base (já virada de cabeça para baixo para imprimir)
+  sophia_fundo.stl         tampa de baixo, com grade do som e gravação "SOPHIA JDB TECK / No 0000001-A"
+  sophia_cabeca.stl        cabeça (frente na mesa)
+  sophia_tampa_cabeca.stl  tampa de trás da cabeça
+  sophia_pescoco.stl       pescoço (disco que encaixa no braço do servo)
+  sophia_caixa_previa.png  imagens da montagem
+
+ANTES DE IMPRIMIR: CONFIRA COM O PAQUÍMETRO
+  Eu usei as medidas padrão destes módulos. Se alguma for diferente, mude no topo
+  do .scad e exporte de novo (F6 e depois F7):
+  - placa perfurada: 70 x 50 mm, furos a 3 mm da borda      (placa_x, placa_y, placa_furo_margem)
+  - alto-falante: 40 mm de diâmetro                           (af_d)
+  - plaquinha do INMP441: 15 mm                               (mic_placa_d)
+  - módulo de toque: 27 x 27 mm                               (toque_x, toque_y)
+  - tela GC9A01: parte redonda 38 mm, pinos do lado direito   (tela_pcb_d)
+  Dica: imprima primeiro só o pescoço (pequeno) para testar o encaixe no braço do servo.
+
+IMPRESSÃO (sem suportes)
+  PLA ou PETG, camada 0,2 mm, 3 paredes, 15 a 20% de preenchimento.
+  Cabeça em cor clara: a luz do sensor de toque aparece por cima.
+  Peso total aproximado: 120 a 150 g de filamento.
+
+COMPRAS
+  - Servo SG90 (vem com braços e parafusos)
+  - Capacitor eletrolítico 470 a 1000 uF, 10 V ou mais
+  - Alto-falante 40 mm 4 ohm 3 W (bem mais volume que um pequeno)
+  - 4 pés de borracha adesivos de 10 mm (o som sai por baixo)
+  - Parafusos autoatarraxantes: 3 x M3x8 (fundo), 4 x M2x6 (placa),
+    5 x M2,5x8 (3 da cabeça no pescoço + 2 da tampa da cabeça)
+  - ~25 cm de fio fino flexível (silicone 28 AWG) para os 10 fios da cabeça
+
+LIGAÇÃO DO SERVO
+  laranja -> GPIO 17     vermelho -> 5V     marrom -> GND
+  capacitor entre 5V e GND, perto do servo (perna "-" no GND)
+  O firmware v13 já controla o servo: ao ouvir, ela olha para os lados só nas pausas
+  (o motor não atrapalha o microfone); ao falar, balança de leve; em espera, volta
+  ao centro e solta o servo (sem zumbido). Ela obedece "pare de se mexer".
+
+MONTAGEM
+  1. Servo por dentro do topo da base: a engrenagem redonda passa pelo furo do centro,
+     o corpo fica para trás; 2 parafusos nos pinos.
+  2. Microfone: tire a corneta e cole a plaquinha no bercinho por dentro do topo, com o
+     furinho dela alinhado ao furo de 2,5 mm da frente.
+  3. Centralize o servo ANTES de colocar o braço: ligue a Sophia uma vez (o firmware leva o
+     servo a 90 graus ao ligar), desligue e encaixe o braço reto apontando frente-trás.
+  4. Pescoço: o braço do servo entra no rebaixo de baixo do disco; prenda com os
+     parafusinhos do servo pelos 2 furos ao lado do centro.
+  5. Cabeça: tela no berço com os pinos para a direita (olhando de frente), cola quente
+     nas bordas; módulo de toque colado no bolso por dentro do topo (ele sente através de
+     1 mm de plástico; se não sentir, mude toque_pele para 0 e ele fica vazado).
+  6. Fios da tela e do toque: descem pelo furo de baixo da cabeça, pelo pescoço, pelo furo
+     do disco e pela fenda em arco do topo da base. Deixe uma folga em "S" de uns 3 cm
+     dentro da base para a cabeça girar 40 graus para cada lado.
+  7. Cabeça no pescoço: 3 parafusos por dentro da cabeça. Depois, tampa de trás (2 parafusos).
+  8. Fundo: alto-falante no anel, virado para baixo (cola quente na borda); placa perfurada
+     nos 4 pinos; cabo USB pela saída de trás; feche com 3 parafusos; cole os pés.
+
+AJUSTES NO FIRMWARE (config.h, depois "atualizacao" no GitHub)
+  SERVO_CENTRO_GRAUS     se a cabeça não ficar bem de frente em espera
+  SERVO_INVERTIDO 1      se ela virar para o lado contrário
+  SERVO_AMPLITUDE_GRAUS  quanto ela vira (máximo 40, por causa dos fios)
