@@ -3,6 +3,10 @@
 //  ESP32-S3 em placa perfurada 5x7 cm, MAX98357A, alto-falante, INMP441,
 //  tela redonda GC9A01 1,28" (módulo 38 x 45,5 mm), sensor de toque e servo SG90.
 //
+//  v2 (29/11/2026): abertura para o ressalto redondo que o SG90 tem ao lado da
+//  engrenagem (eixo auxiliar), e fenda dos fios girada para 195 graus, com ±35 graus,
+//  para sobrar parede entre ela e essa abertura. Base e pescoço mudaram juntos.
+//
 //  Como usar: abra no OpenSCAD, confira as MEDIDAS logo abaixo com um paquímetro,
 //  escolha a peça em "parte" e exporte o STL (F6 e depois F7).
 //  Todas as medidas em milímetros.
@@ -43,6 +47,9 @@ sv_eixo = 5.9;        // do eixo até a ponta do corpo
 sv_furos = 27.8;      // distância entre os furos das abas
 sv_aba_topo = 18.4;   // da base do corpo até o topo das abas
 sv_cupula_d = 12.4;   // engrenagem redonda em cima do corpo
+sv_lobo_d = 8;        // ressalto redondo ao lado dela (eixo auxiliar), também em cima do corpo
+sv_lobo_dist = 8.5;   // do eixo de saída até o centro desse ressalto, no sentido do corpo
+                      // (meça o seu servo; a abertura já leva 0,5 mm de folga em volta)
 
 /* [Cabeça] */
 cab_x = 66;           // largura
@@ -76,7 +83,8 @@ flange_d = 44;        // aba que parafusa na cabeça
 flange_esp = 3;
 fio_r = 11.3;         // raio da passagem dos fios no disco e no topo da base
 fio_d = 6;            // diâmetro do furo dos fios (feixe de ~10 fios finos)
-giro_max = 40;        // quanto a cabeça pode virar para cada lado (fenda dos fios)
+giro_max = 35;        // quanto a cabeça pode virar para cada lado (fenda dos fios)
+fenda_centro = 195;   // onde fica a fenda dos fios (180 = esquerda, olhando de frente)
 
 // ------------------------------------------------------------------ derivados
 base_r = base_d / 2;
@@ -124,8 +132,11 @@ module base() {
         // furos dos parafusos do servo (os que vêm com ele)
         for (s = [-1, 1]) translate([0, sv_centro_y + s * sv_furos / 2, z_servo_base + sv_aba_topo - 1])
             cylinder(d = 1.8, h = 6);
-        // engrenagem do servo atravessa o teto
-        translate([0, 0, z_teto_baixo - 1]) cylinder(d = sv_cupula_d + 1, h = teto + 2);
+        // engrenagem do servo e o ressalto ao lado dela atravessam o teto
+        translate([0, 0, z_teto_baixo - 1]) hull() {
+            cylinder(d = sv_cupula_d + 1, h = teto + 2);
+            translate([0, sv_lobo_dist, 0]) cylinder(d = sv_lobo_d + 1, h = teto + 2);
+        }
         // fenda dos fios da cabeça (arco do lado esquerdo)
         translate([0, 0, z_teto_baixo - 1]) fenda_fios(teto + 2);
         // furinho do microfone
@@ -137,7 +148,7 @@ module base() {
 
 module fenda_fios(h) {
     largura = fio_d;
-    for (a = [180 - giro_max : 2 : 180 + giro_max])
+    for (a = [fenda_centro - giro_max : 2 : fenda_centro + giro_max - 2])
         hull() {
             rotate([0, 0, a]) translate([fio_r, 0, 0]) cylinder(d = largura, h = h, $fn = 24);
             rotate([0, 0, a + 2]) translate([fio_r, 0, 0]) cylinder(d = largura, h = h, $fn = 24);
@@ -267,7 +278,7 @@ module pescoco() {
         translate([0, 0, -1]) cylinder(d = 5.2, h = disco_esp + 2);
         for (s = [-1, 1]) translate([0, s * 10, -1]) cylinder(d = 1.6, h = disco_esp + 2);
         // passagem dos fios
-        translate([-fio_r, 0, -1]) cylinder(d = fio_d, h = disco_esp + 2);
+        rotate([0, 0, fenda_centro]) translate([fio_r, 0, -1]) cylinder(d = fio_d, h = disco_esp + 2);
         // furos dos parafusos que prendem a cabeça
         for (a = [90, 210, 330]) rotate([0, 0, a]) translate([18, 0, disco_esp + pesc_h + flange_esp - 8])
             cylinder(d = 2.2, h = 9);
@@ -280,6 +291,7 @@ module servo_fantasma() {
         translate([-sv_corpo_x / 2, sv_centro_y - sv_corpo_y / 2, z_servo_base]) cube([sv_corpo_x, sv_corpo_y, sv_corpo_z]);
         translate([-sv_corpo_x / 2, sv_centro_y - 32.3 / 2, z_servo_base + sv_aba_topo - 2.5]) cube([sv_corpo_x, 32.3, 2.5]);
         translate([0, 0, z_teto_baixo]) cylinder(d = sv_cupula_d, h = 4);
+        translate([0, sv_lobo_dist, z_teto_baixo]) cylinder(d = sv_lobo_d, h = 4);
     }
 }
 

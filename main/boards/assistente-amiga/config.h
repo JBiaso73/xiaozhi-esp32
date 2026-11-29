@@ -53,7 +53,7 @@
 //  Sem servo ligado não acontece nada: o pino só gera pulsos.
 #define SERVO_GPIO             GPIO_NUM_17
 #define SERVO_CENTRO_GRAUS     90    // ajuste se a cabeça não ficar de frente
-#define SERVO_AMPLITUDE_GRAUS  30    // quanto ela vira para cada lado (máx. 40 por causa dos fios)
+#define SERVO_AMPLITUDE_GRAUS  30    // quanto ela vira para cada lado (máx. 35: fenda dos fios da caixa)
 #define SERVO_INVERTIDO        0     // 1 se ela virar para o lado contrário do esperado
 #define SERVO_PULSO_MIN_US     500   // pulso para 0 grau (SG90)
 #define SERVO_PULSO_MAX_US     2400  // pulso para 180 graus (SG90)

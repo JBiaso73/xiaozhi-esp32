@@ -1,6 +1,18 @@
 CAIXA DA SOPHIA — "cabeça sobre base"  (JDB Teck)
 =================================================
 
+VERSÃO 2 (29/11/2026)
+  - O SG90 tem, em cima do corpo, um ressalto redondo ao lado da engrenagem (o eixo
+    auxiliar). Na v1 ele batia no topo da base. Agora a abertura do topo tem forma de 8
+    (engrenagem + ressalto), para o lado de trás.
+  - A fenda dos fios girou para 195 graus (esquerda, um pouco para a frente) e vai até
+    35 graus para cada lado, para sobrar parede entre ela e essa abertura. O furo dos
+    fios do pescoço girou junto: imprima BASE E PESCOÇO v2 juntos (não misture com v1).
+  - O firmware limita o giro da cabeça a 35 graus para cada lado.
+  - Peça da v1 já impressa: abra o topo para trás do furo grande (lado oposto ao furinho
+    do microfone, para o pino mais distante), uns 9 mm de largura, até 13 mm do centro do
+    furo. Se a parede fina até a fenda quebrar, tudo bem: o disco do pescoço cobre.
+
 ARQUIVOS
   sophia_caixa.scad        projeto editável (OpenSCAD, grátis): todas as medidas no topo
   sophia_base.stl          base (já virada de cabeça para baixo para imprimir)
@@ -18,6 +30,8 @@ ANTES DE IMPRIMIR: CONFIRA COM O PAQUÍMETRO
   - plaquinha do INMP441: 15 mm                               (mic_placa_d)
   - módulo de toque: 27 x 27 mm                               (toque_x, toque_y)
   - tela GC9A01: parte redonda 38 mm, pinos do lado direito   (tela_pcb_d)
+  - ressalto do servo ao lado da engrenagem: diâmetro e distância do centro do eixo
+    até o centro dele                                         (sv_lobo_d, sv_lobo_dist)
   Dica: imprima primeiro só o pescoço (pequeno) para testar o encaixe no braço do servo.
 
 IMPRESSÃO (sem suportes)
@@ -31,7 +45,9 @@ COMPRAS
   - Alto-falante 40 mm 4 ohm 3 W (bem mais volume que um pequeno)
   - 4 pés de borracha adesivos de 10 mm (o som sai por baixo)
   - Parafusos autoatarraxantes: 3 x M3x8 (fundo), 4 x M2x6 (placa),
-    5 x M2,5x8 (3 da cabeça no pescoço + 2 da tampa da cabeça)
+    5 x M2,5x8 (3 da cabeça no pescoço + 2 da tampa da cabeça),
+    2 x M1,4x5 (prendem o disco do pescoço no braço do servo; os 3 parafusos
+    que vêm com o servo vão nas abas e no centro do braço)
   - ~25 cm de fio fino flexível (silicone 28 AWG) para os 10 fios da cabeça
 
 LIGAÇÃO DO SERVO
@@ -42,14 +58,18 @@ LIGAÇÃO DO SERVO
   ao centro e solta o servo (sem zumbido). Ela obedece "pare de se mexer".
 
 MONTAGEM
-  1. Servo por dentro do topo da base: a engrenagem redonda passa pelo furo do centro,
-     o corpo fica para trás; 2 parafusos nos pinos.
+  1. Servo por dentro do topo da base: a engrenagem e o ressalto ao lado dela passam pela
+     abertura em 8; o corpo fica para trás; 2 parafusos nos pinos.
   2. Microfone: tire a corneta e cole a plaquinha no bercinho por dentro do topo, com o
      furinho dela alinhado ao furo de 2,5 mm da frente.
   3. Centralize o servo ANTES de colocar o braço: ligue a Sophia uma vez (o firmware leva o
      servo a 90 graus ao ligar), desligue e encaixe o braço reto apontando frente-trás.
-  4. Pescoço: o braço do servo entra no rebaixo de baixo do disco; prenda com os
-     parafusinhos do servo pelos 2 furos ao lado do centro.
+  4. Pescoço: o braço do servo entra no rebaixo de baixo do disco, com o furo dos fios
+     do disco do lado ESQUERDO, um pouco para a frente (olhando de frente), em cima do meio
+     da fenda em arco.
+     Prenda com 2 parafusinhos M1,4x5 pelos furos ao lado do centro (sem eles, a cabeça
+     sai se alguém levantar a Sophia por ela). Depois o parafuso central do braço,
+     passando a chave por dentro do tubo do pescoço. Imagem: sophia_servo_pescoco.png
   5. Cabeça: tela no berço com os pinos para a direita (olhando de frente), cola quente
      nas bordas; módulo de toque colado no bolso por dentro do topo (ele sente através de
      1 mm de plástico; se não sentir, mude toque_pele para 0 e ele fica vazado).
@@ -63,4 +83,4 @@ MONTAGEM
 AJUSTES NO FIRMWARE (config.h, depois "atualizacao" no GitHub)
   SERVO_CENTRO_GRAUS     se a cabeça não ficar bem de frente em espera
   SERVO_INVERTIDO 1      se ela virar para o lado contrário
-  SERVO_AMPLITUDE_GRAUS  quanto ela vira (máximo 40, por causa dos fios)
+  SERVO_AMPLITUDE_GRAUS  quanto ela vira (máximo 35, por causa da fenda dos fios)

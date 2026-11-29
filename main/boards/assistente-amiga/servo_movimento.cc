@@ -18,7 +18,7 @@ constexpr float kVelocidadeMax = 90;
 
 Movimento::Movimento(float centro, float amplitude, uint32_t semente)
     : centro_(centro),
-      amplitude_(std::clamp(amplitude, 0.0f, 40.0f)),
+      amplitude_(std::clamp(amplitude, 0.0f, 35.0f)),  // a fenda dos fios da caixa v2 vai até ±35°
       semente_(semente != 0 ? semente : 0x9E3779B9u),
       atual_(centro),
       alvo_(centro) {}
