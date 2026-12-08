@@ -1,0 +1,2 @@
+Preços Máximos ao Consumidor (CMED/Anvisa), lista publicada em 09/11/2026.
+22258 apresentações, 3531 arquivos. Gerado por assistente/gerar_precos.py.
