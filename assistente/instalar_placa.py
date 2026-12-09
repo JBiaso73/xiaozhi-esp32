@@ -19,6 +19,11 @@ Uso (na pasta raiz do repositório xiaozhi-esp32):
         APPS_SCRIPT_TOKEN   senha combinada com o Apps Script
         OTA_MANIFESTO_URL   URL do manifest.json da atualização remota
         LEMBRETE_FALADO     1 = a IA fala o lembrete em voz alta, 0 = só tela e som
+        PERFIL              "consultorio" (padrão, a assistente de presente) ou
+                            "casa" (vigia da casa do dono: radar LD2450 e PC)
+        PC_IP               IP do PC de casa, no perfil casa (ex.: 192.168.0.24)
+        SOPHIA_CAMERA       1 = placa ESP32-S3-CAM com câmera no conector (muda as
+                            ligações de microfone, amplificador, tela e servo; ver config.h)
 
   python assistente/instalar_placa.py --gerar --sem-segredos
       Igual, mas deixa Wi-Fi, URL e token vazios. Usado no firmware de
@@ -143,6 +148,13 @@ def gerar(r: Path, sem_segredos: bool) -> None:
     if sem_segredos:
         valores = {k: "" for k in valores}
 
+    perfil = env("PERFIL", "consultorio").lower()
+    if perfil not in ("consultorio", "casa"):
+        sys.exit(f'PERFIL deve ser "consultorio" ou "casa" (veio "{perfil}").')
+    pc_ip = env("PC_IP", "192.168.0.24")
+    if not re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", pc_ip):
+        sys.exit(f"PC_IP não parece um IP (veio \"{pc_ip}\").")
+
     falado = env("LEMBRETE_FALADO", "1")
     falado = "0" if falado.lower() in ("0", "false", "nao", "não", "no") else "1"
 
@@ -154,16 +166,21 @@ def gerar(r: Path, sem_segredos: bool) -> None:
     linhas += [f"#define {k} {c_str(v)}" for k, v in valores.items()]
     linhas += [
         f"#define LEMBRETE_FALADO {falado}",
+        f"#define PERFIL_CASA {1 if perfil == 'casa' else 0}",
+        f"#define PC_IP {c_str(pc_ip)}",
+        f"#define SOPHIA_CAMERA {1 if env('SOPHIA_CAMERA', '0').lower() in ('1', 'true', 'sim') else 0}",
         "#define INTERVALO_VERIFICACAO_MIN 2",
         "",
     ]
     destino = r / "main" / "boards" / PLACA / "gerado.h"
     destino.write_text("\n".join(linhas), encoding="utf-8")
 
-    print(f"gerado.h criado (versão {versao}"
+    print(f"gerado.h criado (perfil {perfil}, versão {versao}"
           f"{', SEM segredos — firmware de atualização remota' if sem_segredos else ''}).")
     if not sem_segredos:
-        faltando = [k for k, v in valores.items() if not v and not k.startswith("WIFI_1")]
+        # No perfil casa a rede é a do dono (WIFI_1); no consultório, a dela (WIFI_2).
+        opcional = "WIFI_2" if perfil == "casa" else "WIFI_1"
+        faltando = [k for k, v in valores.items() if not v and not k.startswith(opcional)]
         if faltando:
             print("  Atenção, vazios:", ", ".join(faltando))
         else:

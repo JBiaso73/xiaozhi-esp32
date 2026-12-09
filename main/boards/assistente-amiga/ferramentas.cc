@@ -3,6 +3,7 @@
 
 #include "ferramentas.h"
 #include "config.h"
+#include "casa.h"
 #include "internet.h"
 #include "servo.h"
 
@@ -233,6 +234,7 @@ void VerificarLembretes() {
     cJSON_AddNumberToObject(dados, "mic_ajuste_db", (kDeslocamentoPadrao - g_mic_desloc.load()) * 6);
     cJSON_AddNumberToObject(dados, "wifi_rssi", WifiManager::GetInstance().GetRssi());
     cJSON_AddStringToObject(dados, "mic_canal", g_canal_direito.load() ? "direito" : "esquerdo");
+    casa::PreencherSensores(dados);  // radar e PC (só no perfil casa)
     auto r = ChamarScript("pendentes", dados);
     if (!r) {
         return;
@@ -356,6 +358,17 @@ void AvisarBarulho() {
              r ? "avisado" : r.error().c_str());
 }
 
+// Perfil casa: alguém chegou ou o ambiente ficou vazio.
+void AvisarPresenca() {
+    cJSON* dados = cJSON_CreateObject();
+    if (!casa::EventoPresenca(dados)) {
+        cJSON_Delete(dados);
+        return;
+    }
+    auto r = ChamarScript("presenca", dados);
+    ESP_LOGI(TAG, "Evento de presença: %s", r ? "registrado" : r.error().c_str());
+}
+
 void TarefaVigia(void*) {
     vTaskDelay(pdMS_TO_TICKS(45 * 1000));  // deixa o aparelho terminar de ligar
     constexpr int kMinutos = INTERVALO_VERIFICACAO_MIN > 0 ? INTERVALO_VERIFICACAO_MIN : 2;
@@ -377,6 +390,12 @@ void TarefaVigia(void*) {
                 AvisarBarulho();
             }
         }
+
+#if PERFIL_CASA
+        if (!g_url.empty() && ocioso && segundo % 5 == 0) {
+            AvisarPresenca();
+        }
+#endif
 
         if (segundo % 10 == 0) {
             ESP_LOGI(TAG, "Microfone: agora %d dB | fundo %d dB | canal %s (esq %d, dir %d) | vigia %s",
@@ -532,6 +551,21 @@ void RegistrarFerramentas() {
             return AcaoComTexto("cancelar", dados);
         });
 
+#if PERFIL_CASA
+    mcp.AddTool(
+        "self.casa.situacao",
+        "Diz como está a casa agora, pelos sensores deste aparelho: se o radar vê alguém no ambiente "
+        "(e há quanto tempo a última pessoa foi vista) e se o PC de casa está ligado. Use quando o dono "
+        "perguntar se tem alguém em casa, se o PC está ligado ou como está a casa. Responda em uma ou "
+        "duas frases.",
+        PropertyList(), [](const PropertyList&) -> ToolResult {
+            std::string r = casa::Resumo();
+            const int fundo = g_mic_fundo.load() / 10;
+            r += " O som ambiente de fundo está em " + std::to_string(fundo) + " dB.";
+            return r;
+        });
+#endif
+
     RegistrarFerramentasInternet();
     RegistrarFerramentaServo();
 }
@@ -540,6 +574,7 @@ void IniciarVigia() {
     // Pilha em RAM interna: a tarefa grava na NVS (memória flash).
     xTaskCreatePinnedToCore(TarefaVigia, "assistente_vigia", 10240, nullptr, 2, nullptr, 0);
     IniciarServo();
+    casa::Iniciar();  // só faz algo no perfil casa
 }
 
 void EncerrarConversaAgora() {
