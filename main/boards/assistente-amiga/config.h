@@ -105,4 +105,24 @@
 #define INTERVALO_VERIFICACAO_MIN 2
 #endif
 
+// --- Perfil -----------------------------------------------------------------
+//  0 = "consultorio": a assistente de presente (agenda, e-mail, lembretes)
+//  1 = "casa": a mesma assistente + vigia da casa do dono (radar e PC). Ver casa.h.
+#ifndef PERFIL_CASA
+#define PERFIL_CASA 0
+#endif
+#ifndef PC_IP
+#define PC_IP "192.168.0.24"   // PC de casa (perfil casa): o aparelho confere se ele responde
+#endif
+
+// --- Radar de presença HLK-LD2450 (só no perfil casa) -----------------------
+//  LD2450  ->  ESP32-S3
+//  5V      ->  5V
+//  GND     ->  GND
+//  TX      ->  GPIO 18   (o radar fala, a placa escuta)
+//  RX      ->  GPIO 8    (opcional: só para configurar o radar)
+//  O LD2450 fala em 3,3 V: pode ligar direto, sem conversor de nível.
+#define RADAR_RX_GPIO  GPIO_NUM_18
+#define RADAR_TX_GPIO  GPIO_NUM_8
+
 #endif // _BOARD_CONFIG_H_
