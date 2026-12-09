@@ -90,3 +90,24 @@ Os eventos ficam guardados por 60 dias e as fotos por 30 dias.
 g++ -std=c++17 -Wall -Wextra -I main/boards/assistente-amiga assistente/testes/teste_radar.cc -o /tmp/teste_radar && /tmp/teste_radar
 node assistente/testes/teste_casa_gs.js assistente/casa/Casa.gs
 ```
+
+## Câmera na própria Sophia (placa ESP32-S3-CAM + OV3660)
+
+A câmera ocupa 14 pinos fixos da placa, então quatro peças mudam de lugar.
+Na hora de gravar, marque **camera** no workflow.
+
+| Peça | Pino do módulo | Sem câmera | **Com câmera** |
+|---|---|---|---|
+| Microfone INMP441 | WS / SCK / SD | 4 / 5 / 6 | **1 / 2 / 42** |
+| Amplificador MAX98357A | DIN / BCLK / LRC | 7 / 15 / 16 | **39 / 40 / 41** |
+| Tela GC9A01 | SDA / SCL / DC / CS / RST | 47 / 21 / 40 / 41 / 42 | **47 / 21 / 38 / 45 / 20** |
+| Servo SG90 | sinal | 17 | **19** |
+| Radar LD2450 | TX do radar | 18 | **46** |
+| Toque TTP223 | saída | 14 | 14 |
+
+Os GPIO 19 e 20 são o USB nativo da placa. Com a câmera, grave e veja o registro pela
+porta USB marcada **COM/UART** (a do chip CH340 ou CP2102). O GPIO 3 fica livre para
+ligar o futuro corpo com rodas.
+
+Com a câmera, a IA ganha a ferramenta de foto com análise ("o que você está vendo?",
+"a janela está aberta?"). A análise usa o modelo de visão configurado no servidor do xiaozhi.

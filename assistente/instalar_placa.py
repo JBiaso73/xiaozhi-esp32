@@ -22,6 +22,8 @@ Uso (na pasta raiz do repositório xiaozhi-esp32):
         PERFIL              "consultorio" (padrão, a assistente de presente) ou
                             "casa" (vigia da casa do dono: radar LD2450 e PC)
         PC_IP               IP do PC de casa, no perfil casa (ex.: 192.168.0.24)
+        SOPHIA_CAMERA       1 = placa ESP32-S3-CAM com câmera no conector (muda as
+                            ligações de microfone, amplificador, tela e servo; ver config.h)
 
   python assistente/instalar_placa.py --gerar --sem-segredos
       Igual, mas deixa Wi-Fi, URL e token vazios. Usado no firmware de
@@ -166,6 +168,7 @@ def gerar(r: Path, sem_segredos: bool) -> None:
         f"#define LEMBRETE_FALADO {falado}",
         f"#define PERFIL_CASA {1 if perfil == 'casa' else 0}",
         f"#define PC_IP {c_str(pc_ip)}",
+        f"#define SOPHIA_CAMERA {1 if env('SOPHIA_CAMERA', '0').lower() in ('1', 'true', 'sim') else 0}",
         "#define INTERVALO_VERIFICACAO_MIN 2",
         "",
     ]

@@ -49,6 +49,10 @@ on:
           - "wn9_mycroft_tts     | Mycroft (masculino)"
           - "wn9_computer_tts    | Computer (neutro)"
         default: "wn9_sophia_tts      | Sophia (feminino)"
+      camera:
+        description: "Placa com câmera no conector (ESP32-S3-CAM): usa as ligações COM CÂMERA do config.h"
+        type: boolean
+        default: false
       lembrete_falado:
         description: "A IA fala os lembretes em voz alta (além de tela + som)"
         type: boolean
@@ -80,6 +84,7 @@ jobs:
           APPS_SCRIPT_TOKEN: ${{ inputs.perfil == 'casa' && secrets.CASA_APPS_SCRIPT_TOKEN || secrets.APPS_SCRIPT_TOKEN }}
           OTA_MANIFESTO_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.perfil == 'casa' && 'ota-casa' || 'ota' }}/manifest.json
           PERFIL: ${{ inputs.perfil }}
+          SOPHIA_CAMERA: ${{ inputs.camera && '1' || '0' }}
           PC_IP: ${{ vars.PC_IP || '192.168.0.24' }}
         run: |
           python assistente/instalar_placa.py --registrar
