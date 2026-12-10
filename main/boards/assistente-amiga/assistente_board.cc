@@ -14,7 +14,6 @@
 #include "config.h"
 #include "led/single_led.h"
 #include "lvgl_theme.h"
-#include "settings.h"
 #include "ferramentas.h"
 
 #include <driver/gpio.h>
@@ -184,13 +183,10 @@ public:
     using SpiLcdDisplay::SpiLcdDisplay;
 
     void SetupUI() override {
-        // O rosto (pasta "rosto") é desenhado sobre fundo preto: começa no tema
-        // escuro, a não ser que já tenham escolhido um tema por voz.
-        {
-            Settings ajustes("display", false);
-            if (ajustes.GetString("theme", "").empty()) {
-                current_theme_ = LvglThemeManager::GetInstance().GetTheme("dark");
-            }
+        // O rosto (pasta "rosto") é desenhado sobre fundo preto: a tela fica
+        // sempre no tema escuro (no claro, a hora sai preta sobre o rosto).
+        if (auto escuro = LvglThemeManager::GetInstance().GetTheme("dark")) {
+            current_theme_ = escuro;
         }
         SpiLcdDisplay::SetupUI();
         DisplayLockGuard lock(this);
@@ -210,20 +206,16 @@ public:
             lv_obj_set_width(notification_label_, w * 56 / 100);
             lv_obj_align(notification_label_, LV_ALIGN_CENTER, 0, 0);
         }
-        // Ícones (Wi-Fi): logo abaixo da hora, sem a faixa de fundo.
+        // Ícones (Wi-Fi, mudo): pequenos, juntos, na borda de baixo do círculo.
         if (top_bar_ != nullptr) {
-            lv_obj_set_width(top_bar_, w * 46 / 100);
-            lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
-            lv_obj_align(top_bar_, LV_ALIGN_TOP_MID, 0, h * 18 / 100);
+            lv_obj_set_width(top_bar_, LV_SIZE_CONTENT);
+            lv_obj_set_flex_align(top_bar_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                                  LV_FLEX_ALIGN_CENTER);
+            lv_obj_set_style_pad_column(top_bar_, w / 40, 0);
         }
-        // Texto de baixo (falas e dicas): mais para cima e mais estreito, numa
-        // faixa preta translúcida para ler bem por cima do queixo do rosto.
         if (bottom_bar_ != nullptr) {
             lv_obj_set_width(bottom_bar_, w * 68 / 100);
-            lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
-            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_60, 0);
             lv_obj_set_style_radius(bottom_bar_, h / 20, 0);
-            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 9 / 100));
         }
         if (chat_message_label_ != nullptr) {
             lv_obj_set_width(chat_message_label_, w * 64 / 100);
@@ -233,7 +225,17 @@ public:
         if (emoji_box_ != nullptr) {
             lv_obj_align(emoji_box_, LV_ALIGN_CENTER, 0, h * 1 / 100);
         }
+        AjustarFaixas();
         ESP_LOGI(TAG, "Layout ajustado para tela redonda %dx%d", w, h);
+    }
+
+    // Qualquer troca de tema (inclusive a que o sistema faz ao carregar as
+    // imagens) volta para o escuro e repõe as faixas do jeito da tela redonda.
+    void SetTheme(Theme* theme) override {
+        auto escuro = LvglThemeManager::GetInstance().GetTheme("dark");
+        SpiLcdDisplay::SetTheme(escuro != nullptr ? escuro : theme);
+        DisplayLockGuard lock(this);
+        AjustarFaixas();
     }
 
     // Com texto de várias linhas, o padrão encosta a faixa no fundo da tela a cada
@@ -243,6 +245,23 @@ public:
         DisplayLockGuard lock(this);
         if (bottom_bar_ != nullptr) {
             lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(height_ * 9 / 100));
+        }
+    }
+
+private:
+    // O tema pinta as faixas de cima e de baixo com fundo 50%; aqui:
+    //  - ícones sem faixa nenhuma, na borda de baixo;
+    //  - texto das falas numa faixa preta translúcida, acima dos ícones.
+    void AjustarFaixas() {
+        const int h = height_;
+        if (top_bar_ != nullptr) {
+            lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
+            lv_obj_align(top_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 2 / 100));
+        }
+        if (bottom_bar_ != nullptr) {
+            lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_60, 0);
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 9 / 100));
         }
     }
 };
