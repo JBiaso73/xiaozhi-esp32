@@ -193,10 +193,10 @@ public:
         const int w = width_;
         const int h = height_;
 
-        // Hora e status: mais para baixo e mais estreitos (cabem na curva de cima).
+        // Hora e status: na borda de cima, acima da cabeça do rosto.
         if (status_bar_ != nullptr) {
             lv_obj_set_width(status_bar_, w * 56 / 100);
-            lv_obj_align(status_bar_, LV_ALIGN_TOP_MID, 0, h * 8 / 100);
+            lv_obj_align(status_bar_, LV_ALIGN_TOP_MID, 0, h * 5 / 100);
         }
         if (status_label_ != nullptr) {
             lv_obj_set_width(status_label_, w * 56 / 100);
@@ -212,13 +212,17 @@ public:
             lv_obj_set_flex_align(top_bar_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                                   LV_FLEX_ALIGN_CENTER);
             lv_obj_set_style_pad_column(top_bar_, w / 40, 0);
+            lv_obj_set_style_pad_ver(top_bar_, 0, 0);
         }
+        // Legenda: uma linha fina, na faixa livre embaixo do queixo do rosto.
         if (bottom_bar_ != nullptr) {
-            lv_obj_set_width(bottom_bar_, w * 68 / 100);
+            lv_obj_set_width(bottom_bar_, w * 62 / 100);
             lv_obj_set_style_radius(bottom_bar_, h / 20, 0);
+            lv_obj_set_style_pad_ver(bottom_bar_, 2, 0);
+            lv_obj_set_style_pad_hor(bottom_bar_, w / 34, 0);
         }
         if (chat_message_label_ != nullptr) {
-            lv_obj_set_width(chat_message_label_, w * 64 / 100);
+            lv_obj_set_width(chat_message_label_, w * 58 / 100);
             lv_obj_align(chat_message_label_, LV_ALIGN_CENTER, 0, 0);
         }
         // Rosto no centro do círculo.
@@ -244,24 +248,27 @@ public:
         SpiLcdDisplay::SetChatMessage(role, content);
         DisplayLockGuard lock(this);
         if (bottom_bar_ != nullptr) {
-            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(height_ * 9 / 100));
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
         }
     }
 
 private:
+    // Distância da legenda até a borda de baixo: fica entre o queixo e os ícones.
+    int AlturaLegenda() const { return height_ * 11 / 100; }
+
     // O tema pinta as faixas de cima e de baixo com fundo 50%; aqui:
     //  - ícones sem faixa nenhuma, na borda de baixo;
-    //  - texto das falas numa faixa preta translúcida, acima dos ícones.
+    //  - legenda numa faixa preta bem translúcida, entre o queixo e os ícones.
     void AjustarFaixas() {
         const int h = height_;
         if (top_bar_ != nullptr) {
             lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
-            lv_obj_align(top_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 2 / 100));
+            lv_obj_align(top_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 1 / 100));
         }
         if (bottom_bar_ != nullptr) {
             lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
-            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_60, 0);
-            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 9 / 100));
+            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_40, 0);
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
         }
     }
 };
