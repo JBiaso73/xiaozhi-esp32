@@ -13,6 +13,8 @@
 #include "button.h"
 #include "config.h"
 #include "led/single_led.h"
+#include "lvgl_theme.h"
+#include "settings.h"
 #include "ferramentas.h"
 
 #include <driver/gpio.h>
@@ -182,6 +184,14 @@ public:
     using SpiLcdDisplay::SpiLcdDisplay;
 
     void SetupUI() override {
+        // O rosto (pasta "rosto") é desenhado sobre fundo preto: começa no tema
+        // escuro, a não ser que já tenham escolhido um tema por voz.
+        {
+            Settings ajustes("display", false);
+            if (ajustes.GetString("theme", "").empty()) {
+                current_theme_ = LvglThemeManager::GetInstance().GetTheme("dark");
+            }
+        }
         SpiLcdDisplay::SetupUI();
         DisplayLockGuard lock(this);
         const int w = width_;
@@ -206,10 +216,13 @@ public:
             lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
             lv_obj_align(top_bar_, LV_ALIGN_TOP_MID, 0, h * 18 / 100);
         }
-        // Texto de baixo (falas e dicas): mais para cima e mais estreito.
+        // Texto de baixo (falas e dicas): mais para cima e mais estreito, numa
+        // faixa preta translúcida para ler bem por cima do queixo do rosto.
         if (bottom_bar_ != nullptr) {
             lv_obj_set_width(bottom_bar_, w * 68 / 100);
-            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_TRANSP, 0);
+            lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_60, 0);
+            lv_obj_set_style_radius(bottom_bar_, h / 20, 0);
             lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 9 / 100));
         }
         if (chat_message_label_ != nullptr) {
@@ -221,6 +234,16 @@ public:
             lv_obj_align(emoji_box_, LV_ALIGN_CENTER, 0, h * 1 / 100);
         }
         ESP_LOGI(TAG, "Layout ajustado para tela redonda %dx%d", w, h);
+    }
+
+    // Com texto de várias linhas, o padrão encosta a faixa no fundo da tela a cada
+    // fala (no círculo, isso corta o texto). Aqui ela volta para a altura certa.
+    void SetChatMessage(const char* role, const char* content) override {
+        SpiLcdDisplay::SetChatMessage(role, content);
+        DisplayLockGuard lock(this);
+        if (bottom_bar_ != nullptr) {
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(height_ * 9 / 100));
+        }
     }
 };
 
