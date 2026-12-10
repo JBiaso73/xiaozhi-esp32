@@ -17,7 +17,9 @@
 
 #include <driver/gpio.h>
 #include <driver/i2s_std.h>
+#include <esp_event.h>
 #include <esp_log.h>
+#include <esp_netif.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -31,6 +33,47 @@
 #include <vector>
 
 #define TAG "AssistenteBoard"
+
+// DNS de reserva. Alguns roteadores não respondem às consultas de nome do
+// ESP32 (o Wi-Fi conecta, ganha IP, mas "api.tenclass.net" nunca resolve:
+// getaddrinfo() 202). Ao ganhar o IP, mantém o DNS do roteador como principal
+// e acrescenta Google e Cloudflare: se o roteador não responder, o ESP32
+// pergunta ao próximo sozinho.
+namespace dns_reserva {
+
+void AoGanharIp(void*, esp_event_base_t, int32_t, void* dados) {
+    auto* evento = static_cast<ip_event_got_ip_t*>(dados);
+    esp_netif_t* netif = evento->esp_netif;
+
+    esp_netif_dns_info_t atual = {};
+    if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_MAIN, &atual) == ESP_OK) {
+        if (atual.ip.type == ESP_IPADDR_TYPE_V4) {
+            ESP_LOGI(TAG, "DNS do roteador: " IPSTR, IP2STR(&atual.ip.u_addr.ip4));
+        } else {
+            ESP_LOGI(TAG, "DNS do roteador: IPv6");
+        }
+    }
+
+    esp_netif_dns_info_t reserva = {};
+    reserva.ip.type = ESP_IPADDR_TYPE_V4;
+    reserva.ip.u_addr.ip4.addr = ESP_IP4TOADDR(8, 8, 8, 8);
+    esp_err_t r1 = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &reserva);
+    reserva.ip.u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1);
+    esp_err_t r2 = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_FALLBACK, &reserva);
+    ESP_LOGI(TAG, "DNS de reserva: 8.8.8.8 (%s) e 1.1.1.1 (%s)",
+             esp_err_to_name(r1), esp_err_to_name(r2));
+}
+
+void Ativar() {
+    // Pode já existir (o Wi-Fi também cria); o erro "já existe" é normal.
+    esp_event_loop_create_default();
+    esp_err_t r = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &AoGanharIp, nullptr);
+    if (r != ESP_OK) {
+        ESP_LOGW(TAG, "DNS de reserva não ativado: %s", esp_err_to_name(r));
+    }
+}
+
+}  // namespace dns_reserva
 
 // Mesmo codec do padrão (INMP441 + MAX98357A), com estas diferenças na leitura
 // do microfone:
@@ -349,6 +392,7 @@ private:
 public:
     AssistenteBoard()
         : boot_button_(BOOT_BUTTON_GPIO) {
+        dns_reserva::Ativar();
         assistente::Inicializar();
         InitializeSpi();
         InitializeDisplay();
