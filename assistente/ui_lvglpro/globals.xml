@@ -1,4 +1,21 @@
 <globals>
+	<!-- Posições da tela inicial. Na TFT 240x320 o anel desce um pouco e o
+	     Wi-Fi e o cartão ficam fora dele. O bloco do alvo vem antes do padrão. -->
+	<consts if_target="tft20">
+		<int name="y_anel" value="-14" />
+		<int name="y_hora" value="-30" />
+		<int name="y_data" value="12" />
+		<int name="y_wifi" value="8" />
+		<int name="y_cartao" value="-14" />
+	</consts>
+	<consts>
+		<int name="y_anel" value="0" />
+		<int name="y_hora" value="-16" />
+		<int name="y_data" value="26" />
+		<int name="y_wifi" value="30" />
+		<int name="y_cartao" value="-40" />
+	</consts>
+
 	<!-- Design tokens. Texto grande e alto contraste: a tela tem só 1,28". -->
 	<consts>
 		<color name="cor_fundo_topo" value="0x161C3A" />

@@ -48,6 +48,7 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_width(anel_dia, 228);
         lv_obj_set_height(anel_dia, 228);
         lv_obj_set_align(anel_dia, LV_ALIGN_CENTER);
+        lv_obj_set_y(anel_dia, Y_ANEL);
         lv_arc_set_rotation(anel_dia, 270);
         lv_arc_set_bg_start_angle(anel_dia, 0);
         lv_arc_set_bg_end_angle(anel_dia, 360);
@@ -68,7 +69,7 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_name(wifi, "wifi");
         lv_image_set_src(wifi, icone_wifi);
         lv_obj_set_align(wifi, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(wifi, 30);
+        lv_obj_set_y(wifi, Y_WIFI);
         lv_obj_set_style_image_recolor(wifi, COR_DESTAQUE, 0);
         lv_obj_set_style_image_recolor_opa(wifi, (255 * 100 / 100), 0);
 
@@ -76,7 +77,7 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_name(hora, "hora");
         lv_label_set_text(hora, "14:35");
         lv_obj_set_align(hora, LV_ALIGN_CENTER);
-        lv_obj_set_y(hora, -16);
+        lv_obj_set_y(hora, Y_HORA);
         lv_obj_set_style_text_font(hora, fonte_relogio, 0);
         lv_obj_set_style_text_letter_space(hora, -1, 0);
 
@@ -84,7 +85,7 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_name(data, "data");
         lv_label_set_text(data, "segunda, 15 de dez");
         lv_obj_set_align(data, LV_ALIGN_CENTER);
-        lv_obj_set_y(data, 26);
+        lv_obj_set_y(data, Y_DATA);
         lv_obj_set_style_text_font(data, fonte_texto, 0);
         lv_obj_add_style(data, &estilo_texto_suave, 0);
 
@@ -93,7 +94,7 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_width(cartao_lembrete, LV_SIZE_CONTENT);
         lv_obj_set_height(cartao_lembrete, LV_SIZE_CONTENT);
         lv_obj_set_align(cartao_lembrete, LV_ALIGN_BOTTOM_MID);
-        lv_obj_set_y(cartao_lembrete, -40);
+        lv_obj_set_y(cartao_lembrete, Y_CARTAO);
         lv_obj_set_flex_flow(cartao_lembrete, LV_FLEX_FLOW_ROW);
         lv_obj_set_style_flex_cross_place(cartao_lembrete, LV_FLEX_ALIGN_CENTER, 0);
         lv_obj_set_style_pad_column(cartao_lembrete, 6, 0);

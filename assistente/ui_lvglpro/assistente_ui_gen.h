@@ -41,6 +41,7 @@ bool assistente_ui_check_target(uint32_t target);
 
 #define ASSISTENTE_UI_TARGET_UNDEFINED  (0 << 1)
 #define ASSISTENTE_UI_TARGET_GC9A01     (1 << 1)
+#define ASSISTENTE_UI_TARGET_TFT20      (1 << 2)
 #define ASSISTENTE_UI_TARGET_ALL        0x0FFFFFFF
 
 /* By default compile for all targets, allowing to switch to any targets at runtime */
@@ -50,6 +51,46 @@ bool assistente_ui_check_target(uint32_t target);
 
 #define ASSISTENTE_UI_CHECK_COMPILE_TARGET(target) (ASSISTENTE_UI_COMPILE_TARGET & (target) ? 1 : 0)
 
+static inline int32_t y_anel() {
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_TFT20)) return -14;
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_ALL)) return 0;
+
+    return 0;
+}
+
+#define Y_ANEL y_anel()
+static inline int32_t y_hora() {
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_TFT20)) return -30;
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_ALL)) return -16;
+
+    return 0;
+}
+
+#define Y_HORA y_hora()
+static inline int32_t y_data() {
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_TFT20)) return 12;
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_ALL)) return 26;
+
+    return 0;
+}
+
+#define Y_DATA y_data()
+static inline int32_t y_wifi() {
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_TFT20)) return 8;
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_ALL)) return 30;
+
+    return 0;
+}
+
+#define Y_WIFI y_wifi()
+static inline int32_t y_cartao() {
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_TFT20)) return -14;
+    if (assistente_ui_check_target(ASSISTENTE_UI_TARGET_ALL)) return -40;
+
+    return 0;
+}
+
+#define Y_CARTAO y_cartao()
 #define COR_FUNDO_TOPO (lv_color_hex(0x161C3A))
 #define COR_FUNDO_BASE (lv_color_hex(0x05070F))
 #define COR_CARTAO (lv_color_hex(0x1F2850))
