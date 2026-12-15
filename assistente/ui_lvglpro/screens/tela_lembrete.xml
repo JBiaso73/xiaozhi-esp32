@@ -1,0 +1,31 @@
+<!-- Alerta de lembrete: cor quente para chamar atenção de longe. -->
+<screen>
+	<view>
+		<style name="estilo_tela" />
+		<style name="estilo_alerta" />
+
+		<lv_obj width="78" height="78" align="center" y="-58" scrollable="false" clickable="false"
+			style_bg_color="0xFFFFFF" style_bg_opa="100%"
+			style_shadow_width="20" style_shadow_color="0x7A1030" style_shadow_opa="40%" style_shadow_offset_y="4">
+			<style name="estilo_circulo" />
+			<lv_image src="icone_sino_grande" align="center"
+				style_image_recolor="#cor_alerta_base" style_image_recolor_opa="100%" />
+		</lv_obj>
+
+		<lv_label text="LEMBRETE" align="center" y="-2" style_text_font="fonte_pequena"
+			style_text_letter_space="3" style_text_opa="85%" />
+		<lv_label text="Tomar o remédio" align="center" y="24" width="190"
+			style_text_align="center" style_text_font="fonte_titulo" />
+		<lv_label text="15:00" align="center" y="52" style_text_font="fonte_media" style_text_opa="90%" />
+
+		<!-- Dica de ação na parte de baixo -->
+		<lv_obj width="150" height="32" align="bottom_mid" y="-22"
+			flex_flow="row" flex_main_place="center" flex_cross_place="center" style_pad_column="6"
+			scrollable="false"
+			style_bg_color="0xFFFFFF" style_bg_opa="22%" style_radius="16"
+			style_border_width="0" style_pad_all="0">
+			<lv_image src="icone_ok" style_image_recolor="0xFFFFFF" style_image_recolor_opa="100%" />
+			<lv_label text="Toque para ok" style_text_font="fonte_pequena" />
+		</lv_obj>
+	</view>
+</screen>
