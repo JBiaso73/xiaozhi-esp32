@@ -19,6 +19,8 @@ Uso (na pasta raiz do repositório xiaozhi-esp32):
         APPS_SCRIPT_TOKEN   senha combinada com o Apps Script
         OTA_MANIFESTO_URL   URL do manifest.json da atualização remota
         LEMBRETE_FALADO     1 = a IA fala o lembrete em voz alta, 0 = só tela e som
+        ASSISTENTE_TELA     gc9a01 (redonda 1,28", padrão), tft20_7p ou tft20_8p
+                            (GMT020-02 2,0" 240x320 de 7 ou 8 pinos)
 
   python assistente/instalar_placa.py --gerar --sem-segredos
       Igual, mas deixa Wi-Fi, URL e token vazios. Usado no firmware de
@@ -163,6 +165,11 @@ def gerar(r: Path, sem_segredos: bool) -> None:
     if sem_segredos:
         valores = {k: "" for k in valores}
 
+    telas = {"gc9a01": 0, "tft20_7p": 1, "tft20_8p": 2}
+    tela = env("ASSISTENTE_TELA", "gc9a01").lower() or "gc9a01"
+    if tela not in telas:
+        sys.exit(f"ASSISTENTE_TELA inválida: {tela!r}. Use uma de: {', '.join(telas)}.")
+
     falado = env("LEMBRETE_FALADO", "1")
     falado = "0" if falado.lower() in ("0", "false", "nao", "não", "no") else "1"
 
@@ -175,12 +182,13 @@ def gerar(r: Path, sem_segredos: bool) -> None:
     linhas += [
         f"#define LEMBRETE_FALADO {falado}",
         "#define INTERVALO_VERIFICACAO_MIN 2",
+        f"#define ASSISTENTE_TELA {telas[tela]}  // {tela}",
         "",
     ]
     destino = r / "main" / "boards" / PLACA / "gerado.h"
     destino.write_text("\n".join(linhas), encoding="utf-8")
 
-    print(f"gerado.h criado (versão {versao}"
+    print(f"gerado.h criado (versão {versao}, tela {tela}"
           f"{', SEM segredos — firmware de atualização remota' if sem_segredos else ''}).")
     if not sem_segredos:
         faltando = [k for k, v in valores.items() if not v and not k.startswith("WIFI_1")]

@@ -1,4 +1,5 @@
-// Placa "assistente-amiga": ESP32-S3 N16R8 + INMP441 + MAX98357A + GC9A01.
+// Placa "assistente-amiga": ESP32-S3 N16R8 + INMP441 + MAX98357A + tela GC9A01 redonda
+// (padrão) ou GMT020-02 2,0" ST7789 240x320 (ASSISTENTE_TELA no gerado.h).
 // Derivada de boards/bread-compact-wifi-lcd, com:
 //  - tela redonda GC9A01 sem pino de luz de fundo
 //  - sensor de toque (toque = falar/parar, segurar = encerrar), lido de um jeito
@@ -160,7 +161,9 @@ public:
     void SetupUI() override {
         SpiLcdDisplay::SetupUI();
         DisplayLockGuard lock(this);
-        AjustarLayoutPadrao();
+        if (DISPLAY_REDONDO) {
+            AjustarLayoutPadrao();  // a tela retangular usa o layout padrão como está
+        }
         CriarTelasProprias();
         Atualizar(true);
     }
@@ -295,6 +298,9 @@ private:
         // O código gerado liga o tema "simple" do LVGL Pro. As telas são criadas
         // com ele (como no protótipo) e depois o tema do XiaoZhi volta.
         lv_theme_t* tema_xiaozhi = lv_display_get_theme(disp);
+        // Escolhe as posições do LVGL Pro feitas para esta tela (redonda ou 240x320).
+        assistente_ui_set_target(DISPLAY_REDONDO ? ASSISTENTE_UI_TARGET_GC9A01
+                                                 : ASSISTENTE_UI_TARGET_TFT20);
         assistente_ui_init(nullptr);
         tela_inicio_ = tela_inicio_create();
         tela_ouvindo_ = tela_ouvindo_create();
@@ -545,9 +551,14 @@ private:
         panel_config.reset_gpio_num = DISPLAY_RST_PIN;
         panel_config.rgb_ele_order = DISPLAY_RGB_ORDER;
         panel_config.bits_per_pixel = 16;
+#if DISPLAY_REDONDO
         // Sequência de inicialização padrão do driver GC9A01 (a mesma que
         // funciona na placa bread-compact-wifi-lcd).
         ESP_ERROR_CHECK(esp_lcd_new_panel_gc9a01(panel_io, &panel_config, &panel));
+#else
+        // GMT020-02 2,0": controlador ST7789V (driver que já vem no ESP-IDF).
+        ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(panel_io, &panel_config, &panel));
+#endif
 
         esp_lcd_panel_reset(panel);
         esp_lcd_panel_init(panel);

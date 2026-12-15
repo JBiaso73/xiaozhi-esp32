@@ -58,3 +58,12 @@ Também aceita `{ "proximo": { "hora": "16:00", "texto": "Dentista" } }`.
 Sem o campo, o cartão fica escondido.
 
 Ícones: [Lucide](https://lucide.dev) (MIT). Fonte: Montserrat (OFL).
+
+## Duas telas (alvos)
+
+- `gc9a01`: redonda 1,28" 240x240 (a original).
+- `tft20`: GMT020-02 2,0" 240x320 (ST7789V), de 7 ou 8 pinos.
+
+As posições que mudam entre as duas ficam em `globals.xml` (`<consts if_target="tft20">`).
+O firmware escolhe o alvo com `assistente_ui_set_target()` conforme `ASSISTENTE_TELA`.
+Prévia: `previews/telas_tft20.png` e `previews/firmware_tft20.png`.
