@@ -23,8 +23,6 @@ lvglpro generate .        # gera o C (tela_inicio_gen.c etc.)
 
 O `screenshot` precisa do emsdk 4.0.6 em `~/.config/lvgl-editor/emsdk` e do Node.js 24.
 
-```sh
-```
 
 Os textos são de exemplo. No firmware, ligue hora, data e lembrete a subjects ou
 atualize os labels pelo C gerado.
