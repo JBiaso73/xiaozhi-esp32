@@ -7,15 +7,28 @@
 #  atualizacao -> gera o firmware SEM segredos e publica no ramo "ota".
 #                 O aparelho dela confere a cada 12 h (ou ao religar) e se atualiza sozinho.
 #
+# Perfis:
+#  consultorio -> a assistente de presente. Atualização remota no ramo "ota".
+#  casa        -> a assistente que fica com você + vigia da casa (radar LD2450 e PC).
+#                 Usa o Apps Script da casa e o ramo "ota-casa": um perfil nunca
+#                 recebe a atualização do outro.
+#
 # Secrets necessários (Settings > Secrets and variables > Actions):
-#   APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN, WIFI_2_SSID, WIFI_2_SENHA
+#   consultorio: APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN, WIFI_2_SSID, WIFI_2_SENHA
+#   casa:        CASA_APPS_SCRIPT_URL, CASA_APPS_SCRIPT_TOKEN, WIFI_1_SSID, WIFI_1_SENHA
 #   opcionais: WIFI_1_SSID, WIFI_1_SENHA (sua rede, para testar em casa)
+#   variável opcional (aba "Variables"): PC_IP (padrão 192.168.0.24)
 
 name: Firmware da Assistente
 
 on:
   workflow_dispatch:
     inputs:
+      perfil:
+        description: "consultorio (a de presente) ou casa (vigia da sua casa)"
+        type: choice
+        options: [consultorio, casa]
+        default: consultorio
       modo:
         description: "instalacao (USB) ou atualizacao (remota)"
         type: choice
@@ -36,6 +49,10 @@ on:
           - "wn9_mycroft_tts     | Mycroft (masculino)"
           - "wn9_computer_tts    | Computer (neutro)"
         default: "wn9_sophia_tts      | Sophia (feminino)"
+      camera:
+        description: "Placa com câmera no conector (ESP32-S3-CAM): usa as ligações COM CÂMERA do config.h"
+        type: boolean
+        default: false
       lembrete_falado:
         description: "A IA fala os lembretes em voz alta (além de tela + som)"
         type: boolean
@@ -63,9 +80,12 @@ jobs:
           WIFI_1_SENHA: ${{ secrets.WIFI_1_SENHA || secrets.WIFI1_SENHA || secrets.WIFI_1_PASSWORD || secrets.WIFI1_PASSWORD || vars.WIFI_1_SENHA || vars.WIFI1_SENHA }}
           WIFI_2_SSID: ${{ secrets.WIFI_2_SSID || secrets.WIFI2_SSID || secrets.WIFI_SSID_2 || vars.WIFI_2_SSID || vars.WIFI2_SSID }}
           WIFI_2_SENHA: ${{ secrets.WIFI_2_SENHA || secrets.WIFI2_SENHA || secrets.WIFI_SENHA_2 || secrets.WIFI_2_PASSWORD || secrets.WIFI2_PASSWORD || vars.WIFI_2_SENHA || vars.WIFI2_SENHA }}
-          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
-          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
-          OTA_MANIFESTO_URL: https://raw.githubusercontent.com/${{ github.repository }}/ota/manifest.json
+          APPS_SCRIPT_URL: ${{ inputs.perfil == 'casa' && secrets.CASA_APPS_SCRIPT_URL || secrets.APPS_SCRIPT_URL }}
+          APPS_SCRIPT_TOKEN: ${{ inputs.perfil == 'casa' && secrets.CASA_APPS_SCRIPT_TOKEN || secrets.APPS_SCRIPT_TOKEN }}
+          OTA_MANIFESTO_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.perfil == 'casa' && 'ota-casa' || 'ota' }}/manifest.json
+          PERFIL: ${{ inputs.perfil }}
+          SOPHIA_CAMERA: ${{ inputs.camera && '1' || '0' }}
+          PC_IP: ${{ vars.PC_IP || '192.168.0.24' }}
         run: |
           python assistente/instalar_placa.py --registrar
           if [[ "${{ inputs.modo }}" == "atualizacao" ]]; then
@@ -85,29 +105,30 @@ jobs:
           mkdir -p saida
           cp build/xiaozhi.bin saida/
           if [[ "${{ inputs.modo }}" == "instalacao" ]]; then
-            cp build/merged-binary.bin "saida/assistente-instalacao-v${{ github.run_number }}.bin"
+            cp build/merged-binary.bin "saida/assistente-${{ inputs.perfil }}-instalacao-v${{ github.run_number }}.bin"
           fi
 
       - name: Guardar o firmware para baixar
         uses: actions/upload-artifact@v7
         with:
-          name: assistente-${{ inputs.modo }}-v${{ github.run_number }}
+          name: assistente-${{ inputs.perfil }}-${{ inputs.modo }}-v${{ github.run_number }}
           path: saida/
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publicar atualização remota (ramo "ota")
+      - name: Publicar atualização remota (ramo "ota" ou "ota-casa")
         if: ${{ inputs.modo == 'atualizacao' }}
         shell: bash
         run: |
           VERSAO=${{ github.run_number }}
-          URL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/ota"
+          RAMO=${{ inputs.perfil == 'casa' && 'ota-casa' || 'ota' }}
+          URL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/${RAMO}"
           rm -rf /tmp/ota && mkdir -p /tmp/ota && cd /tmp/ota
-          git init -q -b ota
+          git init -q -b "$RAMO"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           cp "$GITHUB_WORKSPACE/build/xiaozhi.bin" "firmware-v${VERSAO}.bin"
           printf '{\n  "versao": "%s",\n  "url": "%s/firmware-v%s.bin"\n}\n' "$VERSAO" "$URL_BASE" "$VERSAO" > manifest.json
           git add . && git commit -q -m "Atualização remota v${VERSAO}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$RAMO"
           echo "Publicado: ${URL_BASE}/manifest.json -> versão ${VERSAO}"
