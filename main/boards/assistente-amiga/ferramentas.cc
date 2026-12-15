@@ -26,6 +26,7 @@
 #include <cstring>
 #include <expected>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 
@@ -67,6 +68,8 @@ std::atomic<int> g_barulho_duracao_ms{0};
 std::atomic<int> g_toques{0};
 constexpr int kDeslocamentoPadrao = 12;    // o mesmo do codec original do XiaoZhi
 std::atomic<int> g_mic_desloc{kDeslocamentoPadrao};
+std::mutex g_proximo_mutex;
+std::string g_proximo;  // protegido por g_proximo_mutex
 std::atomic<int> g_mic_cortes{0};          // amostras saturadas desde o último relatório
 std::atomic<int> g_canal_esq{0};           // energia média dos canais (diagnóstico)
 std::atomic<int> g_canal_dir{0};
@@ -263,6 +266,25 @@ void VerificarLembretes() {
             }
         }
     }
+    // Próximo lembrete do dia (campo opcional; aparece no cartão da tela inicial).
+    {
+        std::string proximo;
+        cJSON* p = cJSON_GetObjectItem(r->get(), "proximo");
+        if (cJSON_IsString(p)) {
+            proximo = p->valuestring;
+        } else if (cJSON_IsObject(p)) {
+            cJSON* hora = cJSON_GetObjectItem(p, "hora");
+            cJSON* texto = cJSON_GetObjectItem(p, "texto");
+            if (cJSON_IsString(hora)) {
+                proximo = hora->valuestring;
+            }
+            if (cJSON_IsString(texto)) {
+                proximo += (proximo.empty() ? "" : "  ") + std::string(texto->valuestring);
+            }
+        }
+        std::lock_guard<std::mutex> trava(g_proximo_mutex);
+        g_proximo = proximo;
+    }
     cJSON* itens = cJSON_GetObjectItem(r->get(), "itens");
     if (!cJSON_IsArray(itens) || cJSON_GetArraySize(itens) == 0) {
         return;
@@ -289,7 +311,7 @@ void VerificarLembretes() {
             return;
         }
         g_silencio_ate_ms = static_cast<uint32_t>(AgoraMs() + 5000);  // o próprio aviso não conta
-        app.Alert("Lembrete", texto.c_str(), "winking", Lang::Sounds::OGG_POPUP);
+        app.Alert(kStatusLembrete, texto.c_str(), "winking", Lang::Sounds::OGG_POPUP);
 #if LEMBRETE_FALADO
         // Pede para a IA falar o lembrete em voz alta (uma frase curta).
         app.WakeWordInvoke("[Aviso automático do aparelho, não é a usuária falando] "
@@ -554,6 +576,11 @@ void InformarCanais(float energia_esquerda, float energia_direita, bool usando_d
         ESP_LOGW(TAG, "Microfone: usando o canal %s (confira o pino L/R do INMP441 no GND)",
                  usando_direito ? "DIREITO" : "esquerdo");
     }
+}
+
+std::string ProximoLembrete() {
+    std::lock_guard<std::mutex> trava(g_proximo_mutex);
+    return g_proximo;
 }
 
 int DeslocamentoMic() {

@@ -12,8 +12,17 @@
 //  - modo vigia: fora do horário, barulho forte gera um e-mail de aviso
 
 #include <cstdint>
+#include <string>
 
 namespace assistente {
+
+// Título usado no Alert() de um lembrete. A tela redonda reconhece este título
+// e mostra a tela de lembrete no lugar do layout padrão.
+inline constexpr const char* kStatusLembrete = "Lembrete";
+
+// Próximo lembrete de hoje, como o Apps Script mandou no campo opcional
+// "proximo" (ex.: "16:00 Dentista"). Vazio = nenhum ou script sem esse campo.
+std::string ProximoLembrete();
 
 // Chamar no construtor da placa, ANTES da rede iniciar.
 // Grava na memória (NVS) os segredos que vieram no firmware de instalação

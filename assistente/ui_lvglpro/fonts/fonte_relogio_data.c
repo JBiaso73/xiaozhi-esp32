@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 56 px
  * Bpp: 4
- * Opts: --font /fonts/Montserrat-Bold.ttf -o /fonts/fonte_relogio_data.c --size 56 --bpp 4 --format lvgl --no-compress --range 0x30-0x3A
+ * Opts: --font /fonts/Montserrat-Bold.ttf -o /fonts/fonte_relogio_data.c --size 56 --bpp 4 --format lvgl --no-compress --range 0x2D,0x30-0x3A
  ******************************************************************************/
 
 #ifdef __has_include
@@ -32,6 +32,17 @@
 
 /*Store the image of the glyphs*/
 static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
+    /* U+002D "-" */
+    0x01, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+    0x11, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xfc, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xc1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xfc, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xc1, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xfc, 0x1f, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0xc1, 0xff, 0xff, 0xff, 0xff,
+    0xff, 0xff, 0xff, 0xfc,
+
     /* U+0030 "0" */
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x46,
     0x77, 0x64, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -908,31 +919,35 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
 
 static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 0, .adv_w = 0, .box_w = 0, .box_h = 0, .ofs_x = 0, .ofs_y = 0} /* id = 0 reserved */,
-    {.bitmap_index = 0, .adv_w = 608, .box_w = 34, .box_h = 42, .ofs_x = 2, .ofs_y = -1},
-    {.bitmap_index = 714, .adv_w = 351, .box_w = 18, .box_h = 40, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1074, .adv_w = 529, .box_w = 32, .box_h = 41, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1730, .adv_w = 530, .box_w = 33, .box_h = 41, .ofs_x = -1, .ofs_y = -1},
-    {.bitmap_index = 2407, .adv_w = 617, .box_w = 38, .box_h = 40, .ofs_x = 1, .ofs_y = 0},
-    {.bitmap_index = 3167, .adv_w = 533, .box_w = 32, .box_h = 41, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 3823, .adv_w = 571, .box_w = 33, .box_h = 42, .ofs_x = 2, .ofs_y = -1},
-    {.bitmap_index = 4516, .adv_w = 556, .box_w = 32, .box_h = 40, .ofs_x = 1, .ofs_y = 0},
-    {.bitmap_index = 5156, .adv_w = 591, .box_w = 34, .box_h = 42, .ofs_x = 1, .ofs_y = -1},
-    {.bitmap_index = 5870, .adv_w = 571, .box_w = 33, .box_h = 42, .ofs_x = 1, .ofs_y = -1},
-    {.bitmap_index = 6563, .adv_w = 235, .box_w = 12, .box_h = 31, .ofs_x = 1, .ofs_y = 0}
+    {.bitmap_index = 0, .adv_w = 346, .box_w = 17, .box_h = 8, .ofs_x = 2, .ofs_y = 12},
+    {.bitmap_index = 68, .adv_w = 608, .box_w = 34, .box_h = 42, .ofs_x = 2, .ofs_y = -1},
+    {.bitmap_index = 782, .adv_w = 351, .box_w = 18, .box_h = 40, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1142, .adv_w = 529, .box_w = 32, .box_h = 41, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1798, .adv_w = 530, .box_w = 33, .box_h = 41, .ofs_x = -1, .ofs_y = -1},
+    {.bitmap_index = 2475, .adv_w = 617, .box_w = 38, .box_h = 40, .ofs_x = 1, .ofs_y = 0},
+    {.bitmap_index = 3235, .adv_w = 533, .box_w = 32, .box_h = 41, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 3891, .adv_w = 571, .box_w = 33, .box_h = 42, .ofs_x = 2, .ofs_y = -1},
+    {.bitmap_index = 4584, .adv_w = 556, .box_w = 32, .box_h = 40, .ofs_x = 1, .ofs_y = 0},
+    {.bitmap_index = 5224, .adv_w = 591, .box_w = 34, .box_h = 42, .ofs_x = 1, .ofs_y = -1},
+    {.bitmap_index = 5938, .adv_w = 571, .box_w = 33, .box_h = 42, .ofs_x = 1, .ofs_y = -1},
+    {.bitmap_index = 6631, .adv_w = 235, .box_w = 12, .box_h = 31, .ofs_x = 1, .ofs_y = 0}
 };
 
 /*---------------------
  *  CHARACTER MAPPING
  *--------------------*/
 
-
+static const uint8_t glyph_id_ofs_list_0[] = {
+    0, 0, 0, 1, 2, 3, 4, 5,
+    6, 7, 8, 9, 10, 11
+};
 
 /*Collect the unicode lists and glyph_id offsets*/
 static const lv_font_fmt_txt_cmap_t cmaps[] =
 {
     {
-        .range_start = 48, .range_length = 11, .glyph_id_start = 1,
-        .unicode_list = NULL, .glyph_id_ofs_list = NULL, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_TINY
+        .range_start = 45, .range_length = 14, .glyph_id_start = 1,
+        .unicode_list = NULL, .glyph_id_ofs_list = glyph_id_ofs_list_0, .list_length = 14, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_FULL
     }
 };
 
@@ -940,62 +955,46 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
  *    KERNING
  *----------------*/
 
-/*Pair left and right glyphs for kerning*/
-static const uint8_t kern_pair_glyph_ids[] =
+/*Map glyph_ids to kern left classes*/
+static const uint8_t kern_left_class_mapping[] =
 {
-    1, 2,
-    1, 3,
-    1, 4,
-    1, 8,
-    3, 5,
-    4, 3,
-    4, 4,
-    4, 6,
-    4, 8,
-    5, 2,
-    5, 4,
-    5, 8,
-    5, 9,
-    5, 10,
-    5, 11,
-    6, 3,
-    6, 4,
-    6, 6,
-    6, 8,
-    7, 8,
-    8, 1,
-    8, 2,
-    8, 4,
-    8, 5,
-    8, 6,
-    8, 7,
-    8, 9,
-    8, 11,
-    10, 2,
-    10, 3,
-    10, 4,
-    10, 8,
-    11, 8
+    0, 1, 2, 0, 3, 4, 5, 6,
+    7, 8, 0, 2, 9
 };
 
-/* Kerning between the respective left and right glyphs
- * 4.4 format which needs to scaled with `kern_scale`*/
-static const int8_t kern_pair_values[] =
+/*Map glyph_ids to kern right classes*/
+static const uint8_t kern_right_class_mapping[] =
 {
-    -4, -4, -9, -4, -9, -4, -4, -9,
-    -8, -22, -6, -38, 9, -4, 7, -4,
-    -4, -4, -11, -4, -18, 9, -6, -58,
-    -15, -18, -15, -18, -4, -4, -9, -4,
-    4
+    0, 1, 2, 3, 4, 5, 6, 7,
+    2, 8, 9, 10, 11
 };
 
-/*Collect the kern pair's data in one place*/
-static const lv_font_fmt_txt_kern_pair_t kern_pairs =
+/*Kern values between classes*/
+static const int8_t kern_class_values[] =
 {
-    .glyph_ids = kern_pair_glyph_ids,
-    .values = kern_pair_values,
-    .pair_cnt = 33,
-    .glyph_ids_size = 0
+    4, 4, -19, -14, -18, 4, 0, -9,
+    0, 0, 0, 4, 0, -4, -4, -9,
+    0, 0, -4, 0, 0, 0, -4, 0,
+    0, 0, 0, -9, 0, 0, 0, 0,
+    0, 0, 0, 0, -4, -4, 0, -9,
+    -8, 0, 0, 0, 9, 0, -22, 0,
+    -6, 0, 0, -38, 9, -4, 7, 0,
+    0, 0, -4, -4, 0, -4, -11, 0,
+    0, 0, 4, 0, 0, 0, 0, 0,
+    0, -4, 0, 0, 0, -45, -18, 9,
+    0, -6, -58, -15, 0, -15, 0, -18,
+    0, 0, 0, 0, 0, 0, 0, 4,
+    0, 0, 0
+};
+
+/*Collect the kern class' data in one place*/
+static const lv_font_fmt_txt_kern_classes_t kern_classes =
+{
+    .class_pair_values   = kern_class_values,
+    .left_class_mapping  = kern_left_class_mapping,
+    .right_class_mapping = kern_right_class_mapping,
+    .left_class_cnt      = 9,
+    .right_class_cnt     = 11,
 };
 
 /*--------------------
@@ -1015,11 +1014,11 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
     .glyph_bitmap = glyph_bitmap,
     .glyph_dsc = glyph_dsc,
     .cmaps = cmaps,
-    .kern_dsc = &kern_pairs,
+    .kern_dsc = &kern_classes,
     .kern_scale = 16,
     .cmap_num = 1,
     .bpp = 4,
-    .kern_classes = 0,
+    .kern_classes = 1,
     .bitmap_format = 0,
 #if LVGL_VERSION_MAJOR == 8
     .cache = &cache

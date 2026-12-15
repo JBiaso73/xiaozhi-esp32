@@ -64,12 +64,13 @@ lv_obj_t * tela_inicio_create(void)
         lv_obj_set_style_bg_opa(anel_dia, 0, LV_PART_KNOB);
         lv_obj_set_style_pad_all(anel_dia, 0, LV_PART_KNOB);
 
-        lv_obj_t * lv_image_0 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_0, icone_wifi);
-        lv_obj_set_align(lv_image_0, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(lv_image_0, 30);
-        lv_obj_set_style_image_recolor(lv_image_0, COR_DESTAQUE, 0);
-        lv_obj_set_style_image_recolor_opa(lv_image_0, (255 * 100 / 100), 0);
+        lv_obj_t * wifi = lv_image_create(lv_obj_0);
+        lv_obj_set_name(wifi, "wifi");
+        lv_image_set_src(wifi, icone_wifi);
+        lv_obj_set_align(wifi, LV_ALIGN_TOP_MID);
+        lv_obj_set_y(wifi, 30);
+        lv_obj_set_style_image_recolor(wifi, COR_DESTAQUE, 0);
+        lv_obj_set_style_image_recolor_opa(wifi, (255 * 100 / 100), 0);
 
         lv_obj_t * hora = lv_label_create(lv_obj_0);
         lv_obj_set_name(hora, "hora");
@@ -89,28 +90,29 @@ lv_obj_t * tela_inicio_create(void)
 
         lv_obj_t * cartao_lembrete = lv_obj_create(lv_obj_0);
         lv_obj_set_name(cartao_lembrete, "cartao_lembrete");
-        lv_obj_set_width(cartao_lembrete, 156);
-        lv_obj_set_height(cartao_lembrete, 38);
+        lv_obj_set_width(cartao_lembrete, LV_SIZE_CONTENT);
+        lv_obj_set_height(cartao_lembrete, LV_SIZE_CONTENT);
         lv_obj_set_align(cartao_lembrete, LV_ALIGN_BOTTOM_MID);
-        lv_obj_set_y(cartao_lembrete, -30);
+        lv_obj_set_y(cartao_lembrete, -40);
         lv_obj_set_flex_flow(cartao_lembrete, LV_FLEX_FLOW_ROW);
-        lv_obj_set_style_flex_main_place(cartao_lembrete, LV_FLEX_ALIGN_CENTER, 0);
         lv_obj_set_style_flex_cross_place(cartao_lembrete, LV_FLEX_ALIGN_CENTER, 0);
-        lv_obj_set_style_pad_column(cartao_lembrete, 8, 0);
+        lv_obj_set_style_pad_column(cartao_lembrete, 6, 0);
         lv_obj_set_flag(cartao_lembrete, LV_OBJ_FLAG_SCROLLABLE, false);
         lv_obj_set_style_bg_color(cartao_lembrete, COR_CARTAO, 0);
         lv_obj_set_style_bg_opa(cartao_lembrete, (255 * 100 / 100), 0);
-        lv_obj_set_style_radius(cartao_lembrete, 19, 0);
+        lv_obj_set_style_radius(cartao_lembrete, 16, 0);
         lv_obj_set_style_border_width(cartao_lembrete, 0, 0);
-        lv_obj_set_style_pad_all(cartao_lembrete, 0, 0);
-        lv_obj_t * lv_image_1 = lv_image_create(cartao_lembrete);
-        lv_image_set_src(lv_image_1, icone_sino);
-        lv_obj_set_style_image_recolor(lv_image_1, COR_ALERTA_TOPO, 0);
-        lv_obj_set_style_image_recolor_opa(lv_image_1, (255 * 100 / 100), 0);
+        lv_obj_set_style_pad_hor(cartao_lembrete, 12, 0);
+        lv_obj_set_style_pad_ver(cartao_lembrete, 7, 0);
+        lv_obj_t * lv_image_0 = lv_image_create(cartao_lembrete);
+        lv_image_set_src(lv_image_0, icone_sino);
+        lv_obj_set_style_image_recolor(lv_image_0, COR_ALERTA_TOPO, 0);
+        lv_obj_set_style_image_recolor_opa(lv_image_0, (255 * 100 / 100), 0);
 
-        lv_obj_t * lv_label_0 = lv_label_create(cartao_lembrete);
-        lv_label_set_text(lv_label_0, "16:00  Dentista");
-        lv_obj_set_style_text_font(lv_label_0, fonte_pequena, 0);
+        lv_obj_t * texto_lembrete = lv_label_create(cartao_lembrete);
+        lv_obj_set_name(texto_lembrete, "texto_lembrete");
+        lv_label_set_text(texto_lembrete, "16:00  Dentista");
+        lv_obj_set_style_text_font(texto_lembrete, fonte_pequena, 0);
 
         the_root = lv_obj_0;
     }

@@ -20,13 +20,13 @@
 
 			<lv_label text="LEMBRETE" style_text_font="fonte_pequena"
 				style_text_letter_space="3" style_text_opa="85%" />
-			<lv_label text="Tomar o remédio" width="220"
+			<lv_label name="titulo" text="Tomar o remédio" width="220"
 				style_text_align="center" style_text_font="fonte_titulo" />
-			<lv_label text="às 15:00" style_text_font="fonte_media" style_text_opa="90%" />
+			<lv_label name="quando" text="às 15:00" style_text_font="fonte_media" style_text_opa="90%" />
 		</lv_obj>
 
 		<!-- Dica de ação na parte de baixo -->
-		<lv_label text="Toque para ok" align="bottom_mid" y="-20"
+		<lv_label text="Toque para falar" align="bottom_mid" y="-20"
 			style_text_font="fonte_pequena"
 			style_bg_color="0xFFFFFF" style_bg_opa="22%" style_radius="14"
 			style_pad_hor="14" style_pad_ver="6" />

@@ -4,7 +4,9 @@
     "builds": [
         {
             "name": "assistente-amiga",
-            "sdkconfig_append": []
+            "sdkconfig_append": [
+                "CONFIG_LV_USE_OBJ_NAME=y"
+            ]
         }
     ]
 }

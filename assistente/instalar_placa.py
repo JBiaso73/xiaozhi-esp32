@@ -41,6 +41,16 @@ BLOCO_CMAKE = f"""elseif(CONFIG_{SIMBOLO})
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
     set(BUILTIN_ICON_FONT font_material_symbols_16_4)
     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_128)
+    # Telas feitas no LVGL Pro (assistente/ui_lvglpro): C gerado pelo "lvglpro generate".
+    set(ASSISTENTE_UI_DIR ${{CMAKE_CURRENT_SOURCE_DIR}}/../assistente/ui_lvglpro)
+    file(GLOB ASSISTENTE_UI_SOURCES
+        ${{ASSISTENTE_UI_DIR}}/*.c
+        ${{ASSISTENTE_UI_DIR}}/screens/*.c
+        ${{ASSISTENTE_UI_DIR}}/fonts/*.c
+        ${{ASSISTENTE_UI_DIR}}/images/*.c)
+    set_source_files_properties(${{ASSISTENTE_UI_SOURCES}} PROPERTIES COMPILE_DEFINITIONS LV_LVGL_H_INCLUDE_SIMPLE)
+    list(APPEND SOURCES ${{ASSISTENTE_UI_SOURCES}})
+    list(APPEND INCLUDE_DIRS ${{ASSISTENTE_UI_DIR}})
 """
 
 BLOCO_KCONFIG = f"""    config {SIMBOLO}
@@ -71,7 +81,17 @@ def raiz() -> Path:
 def registrar(r: Path) -> None:
     cmake = r / "main" / "CMakeLists.txt"
     texto = cmake.read_text(encoding="utf-8")
-    if f"CONFIG_{SIMBOLO}" in texto:
+    marca = f"elseif(CONFIG_{SIMBOLO})"
+    if marca in texto and BLOCO_CMAKE not in texto:
+        # Registro antigo (sem as telas do LVGL Pro): troca pelo atual.
+        ini = texto.index(marca)
+        fim = texto.find("\nelseif(", ini + len(marca))
+        if fim < 0:
+            sys.exit("Não achei o fim do bloco da placa no main/CMakeLists.txt.")
+        texto = texto[:ini] + texto[fim + 1:]
+        cmake.write_text(texto, encoding="utf-8")
+        print("CMakeLists.txt: registro antigo removido.")
+    if marca in texto:
         print("CMakeLists.txt: placa já registrada.")
     else:
         m = re.search(r"^elseif\(CONFIG_BOARD_TYPE_", texto, re.MULTILINE)

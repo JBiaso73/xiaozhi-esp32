@@ -46,7 +46,7 @@ lv_obj_t * tela_ouvindo_create(void)
         lv_obj_t * lv_label_0 = lv_label_create(lv_obj_0);
         lv_label_set_text(lv_label_0, "Pode falar");
         lv_obj_set_align(lv_label_0, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(lv_label_0, 34);
+        lv_obj_set_y(lv_label_0, 22);
         lv_obj_set_style_text_font(lv_label_0, fonte_pequena, 0);
         lv_obj_add_style(lv_label_0, &estilo_texto_suave, 0);
 

@@ -13,7 +13,7 @@
 			style_arc_rounded-indicator="true"
 			style_bg_opa-knob="0" style_pad_all-knob="0" />
 
-		<lv_image src="icone_wifi" align="top_mid" y="30"
+		<lv_image name="wifi" src="icone_wifi" align="top_mid" y="30"
 			style_image_recolor="#cor_destaque" style_image_recolor_opa="100%" />
 
 		<lv_label name="hora" text="14:35" align="center" y="-16"
@@ -31,7 +31,7 @@
 			style_bg_color="#cor_cartao" style_bg_opa="100%" style_radius="16"
 			style_border_width="0" style_pad_hor="12" style_pad_ver="7">
 			<lv_image src="icone_sino" style_image_recolor="#cor_alerta_topo" style_image_recolor_opa="100%" />
-			<lv_label text="16:00  Dentista" style_text_font="fonte_pequena" />
+			<lv_label name="texto_lembrete" text="16:00  Dentista" style_text_font="fonte_pequena" />
 		</lv_obj>
 	</view>
 </screen>

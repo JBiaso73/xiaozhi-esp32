@@ -15,7 +15,7 @@
 
 	<!-- Montserrat com acentos do português (Latin-1: 0xC0-0xFF). -->
 	<fonts>
-		<bin name="fonte_relogio" size="56" src_path="fonts/Montserrat-Bold.ttf" bpp="4" range="0x30-0x3A" as_file="false" />
+		<bin name="fonte_relogio" size="56" src_path="fonts/Montserrat-Bold.ttf" bpp="4" range="0x2D,0x30-0x3A" as_file="false" />
 		<bin name="fonte_titulo" size="22" src_path="fonts/Montserrat-Bold.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…" as_file="false" />
 		<bin name="fonte_media" size="18" src_path="fonts/Montserrat-SemiBold.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…" as_file="false" />
 		<bin name="fonte_texto" size="15" src_path="fonts/Montserrat-Regular.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…•" as_file="false" />
