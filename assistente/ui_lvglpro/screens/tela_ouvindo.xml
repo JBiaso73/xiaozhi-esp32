@@ -3,7 +3,7 @@
 	<view>
 		<style name="estilo_tela" />
 
-		<lv_label text="Pode falar" align="top_mid" y="34" style_text_font="fonte_pequena">
+		<lv_label text="Pode falar" align="top_mid" y="22" style_text_font="fonte_pequena">
 			<style name="estilo_texto_suave" />
 		</lv_label>
 
