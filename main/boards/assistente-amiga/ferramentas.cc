@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 #include <expected>
 #include <memory>
@@ -73,6 +74,7 @@ constexpr int kDeslocamentoPadrao = 12;    // o mesmo do codec original do XiaoZ
 std::atomic<int> g_mic_desloc{kDeslocamentoPadrao};
 std::mutex g_proximo_mutex;
 std::string g_proximo;  // protegido por g_proximo_mutex
+std::vector<int> g_hoje;  // minutos desde 00:00; protegido por g_proximo_mutex
 std::atomic<int> g_mic_cortes{0};          // amostras saturadas desde o último relatório
 std::atomic<int> g_canal_esq{0};           // energia média dos canais (diagnóstico)
 std::atomic<int> g_canal_dir{0};
@@ -285,8 +287,24 @@ void VerificarLembretes() {
                 proximo += (proximo.empty() ? "" : "  ") + std::string(texto->valuestring);
             }
         }
+        // Compromissos de hoje (campo opcional "hoje"): ["09:00", "14:30"] ou
+        // [{"hora": "09:00", ...}]. Viram marcas no anel do dia.
+        std::vector<int> hoje;
+        cJSON* lista = cJSON_GetObjectItem(r->get(), "hoje");
+        cJSON* h = nullptr;
+        if (cJSON_IsArray(lista)) {
+            cJSON_ArrayForEach(h, lista) {
+                cJSON* valor = cJSON_IsObject(h) ? cJSON_GetObjectItem(h, "hora") : h;
+                int hh = 0, mm = 0;
+                if (cJSON_IsString(valor) && sscanf(valor->valuestring, "%d:%d", &hh, &mm) == 2 &&
+                    hh >= 0 && hh < 24 && mm >= 0 && mm < 60 && hoje.size() < 24) {
+                    hoje.push_back(hh * 60 + mm);
+                }
+            }
+        }
         std::lock_guard<std::mutex> trava(g_proximo_mutex);
         g_proximo = proximo;
+        g_hoje = std::move(hoje);
     }
     cJSON* itens = cJSON_GetObjectItem(r->get(), "itens");
     if (!cJSON_IsArray(itens) || cJSON_GetArraySize(itens) == 0) {
@@ -535,7 +553,8 @@ void RegistrarFerramentas() {
     mcp.AddTool(
         "self.agenda.consultar",
         "Lista os próximos lembretes e compromissos da agenda. Use quando ela perguntar o que tem hoje, "
-        "amanhã ou na semana. Resuma em poucas frases; se forem muitos, ofereça mandar por e-mail.",
+        "amanhã ou na semana, ou o que são as marcas no anel do relógio da tela (cada marca é um "
+        "compromisso de hoje, na posição do horário). Resuma em poucas frases; se forem muitos, ofereça mandar por e-mail.",
         PropertyList({Property("dias", kPropertyTypeInteger, 7, 1, 60)}),
         [](const PropertyList& p) -> ToolResult {
             cJSON* dados = cJSON_CreateObject();
@@ -588,6 +607,11 @@ void InformarCanais(float energia_esquerda, float energia_direita, bool usando_d
 std::string ProximoLembrete() {
     std::lock_guard<std::mutex> trava(g_proximo_mutex);
     return g_proximo;
+}
+
+std::vector<int> CompromissosHoje() {
+    std::lock_guard<std::mutex> trava(g_proximo_mutex);
+    return g_hoje;
 }
 
 bool SomAgora() {

@@ -41,6 +41,7 @@
 #include <wifi_manager.h>
 
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -309,6 +310,11 @@ private:
     int64_t lembrete_desde_ms_ = 0;
     int ultimo_minuto_ = -1;
     std::string ultimo_cartao_;
+    // Marcas dos compromissos de hoje no anel do dia.
+    static constexpr int kMaxMarcas = 24;
+    lv_obj_t* marcas_[kMaxMarcas] = {};
+    std::vector<int> ultimas_marcas_;
+    int ultimo_minuto_marcas_ = -1;
 
     static bool EhHora(const char* s) {
         return strlen(s) == 5 && isdigit((unsigned char)s[0]) && isdigit((unsigned char)s[1]) &&
@@ -472,6 +478,12 @@ private:
             const bool conectado = WifiManager::GetInstance().IsConnected();
             lv_obj_set_style_image_opa(wifi_, conectado ? LV_OPA_COVER : LV_OPA_30, 0);
         }
+        auto compromissos = assistente::CompromissosHoje();
+        if (forcar || compromissos != ultimas_marcas_ || minuto != ultimo_minuto_marcas_) {
+            ultimas_marcas_ = std::move(compromissos);
+            ultimo_minuto_marcas_ = minuto;
+            DesenharMarcas(hora_certa ? minuto : -1);
+        }
         const std::string proximo = assistente::ProximoLembrete();
         if (forcar || proximo != ultimo_cartao_) {
             ultimo_cartao_ = proximo;
@@ -479,6 +491,52 @@ private:
                 lv_label_set_text(texto_cartao_, proximo.c_str());
                 lv_obj_set_flag(cartao_, LV_OBJ_FLAG_HIDDEN, proximo.empty());
             }
+        }
+    }
+
+    // Uma bolinha no anel para cada compromisso de hoje, na posição do horário
+    // (o anel começa no alto à meia-noite e anda no sentido do relógio). Os que
+    // ainda vão acontecer ficam laranja; os que já passaram, brancos e discretos.
+    void DesenharMarcas(int minuto_agora) {
+        if (anel_dia_ == nullptr || tela_inicio_ == nullptr) {
+            return;
+        }
+        lv_obj_update_layout(tela_inicio_);
+        lv_area_t area;
+        lv_obj_get_coords(anel_dia_, &area);
+        const float cx = (area.x1 + area.x2) / 2.0f;
+        const float cy = (area.y1 + area.y2) / 2.0f;
+        const int espessura = lv_obj_get_style_arc_width(anel_dia_, LV_PART_MAIN);
+        const float raio = lv_area_get_width(&area) / 2.0f - espessura / 2.0f;
+        const int tamanho = espessura + 6;  // um pouco mais larga que o anel
+        for (int i = 0; i < kMaxMarcas; ++i) {
+            const bool usada = i < static_cast<int>(ultimas_marcas_.size());
+            if (!usada) {
+                if (marcas_[i] != nullptr) {
+                    lv_obj_add_flag(marcas_[i], LV_OBJ_FLAG_HIDDEN);
+                }
+                continue;
+            }
+            if (marcas_[i] == nullptr) {
+                marcas_[i] = lv_obj_create(tela_inicio_);
+                lv_obj_remove_style_all(marcas_[i]);
+                lv_obj_set_size(marcas_[i], tamanho, tamanho);
+                lv_obj_set_style_radius(marcas_[i], LV_RADIUS_CIRCLE, 0);
+                lv_obj_set_style_bg_opa(marcas_[i], LV_OPA_COVER, 0);
+                lv_obj_set_style_border_width(marcas_[i], 2, 0);
+                lv_obj_set_style_border_color(marcas_[i], lv_color_hex(0x05070F), 0);
+                lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_CLICKABLE);
+                lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_SCROLLABLE);
+            }
+            const int m = ultimas_marcas_[i];
+            const float angulo = (270.0f + m * 360.0f / 1440.0f) * 3.14159265f / 180.0f;
+            const int x = static_cast<int>(cx + raio * cosf(angulo) - tamanho / 2.0f + 0.5f);
+            const int y = static_cast<int>(cy + raio * sinf(angulo) - tamanho / 2.0f + 0.5f);
+            lv_obj_set_pos(marcas_[i], x, y);
+            const bool passou = minuto_agora >= 0 && m < minuto_agora;
+            lv_obj_set_style_bg_color(marcas_[i], passou ? lv_color_hex(0xF4F6FB) : lv_color_hex(0xFF9F5A), 0);
+            lv_obj_set_style_bg_opa(marcas_[i], passou ? LV_OPA_60 : LV_OPA_COVER, 0);
+            lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_HIDDEN);
         }
     }
 
