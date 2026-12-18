@@ -47,6 +47,10 @@ on:
           - "tft20_7p  | GMT020-02 2,0 pol. 240x320, placa preta, 7 pinos"
           - "tft20_8p  | GMT020-02 2,0 pol. 240x320, placa azul, 8 pinos"
         default: "gc9a01    | Redonda 1,28 pol. 240x240 (a original)"
+      rosto:
+        description: "Carinha holográfica na tela (desligue para testar se ela atrapalha o som)"
+        type: boolean
+        default: true
       lembrete_falado:
         description: "A IA fala os lembretes em voz alta (além de tela + som)"
         type: boolean
@@ -70,6 +74,7 @@ jobs:
         shell: bash
         env:
           ASSISTENTE_VERSAO: ${{ github.run_number }}
+          ASSISTENTE_ROSTO: ${{ inputs.rosto && '1' || '0' }}
           LEMBRETE_FALADO: ${{ inputs.lembrete_falado && '1' || '0' }}
           # Aceita também nomes parecidos e a aba "Variables", caso tenham sido cadastrados assim.
           WIFI_1_SSID: ${{ secrets.WIFI_1_SSID || secrets.WIFI1_SSID || vars.WIFI_1_SSID || vars.WIFI1_SSID }}

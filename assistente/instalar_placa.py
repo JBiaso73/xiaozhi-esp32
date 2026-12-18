@@ -19,6 +19,7 @@ Uso (na pasta raiz do repositório xiaozhi-esp32):
         APPS_SCRIPT_TOKEN   senha combinada com o Apps Script
         OTA_MANIFESTO_URL   URL do manifest.json da atualização remota
         LEMBRETE_FALADO     1 = a IA fala o lembrete em voz alta, 0 = só tela e som
+        ASSISTENTE_ROSTO    1 (carinha holográfica, padrão) ou 0 (visual simples)
         ASSISTENTE_TELA     gc9a01 (redonda 1,28", padrão), tft20_7p ou tft20_8p
                             (GMT020-02 2,0" 240x320 de 7 ou 8 pinos)
 
@@ -38,12 +39,16 @@ PLACA = "assistente-amiga"
 SIMBOLO = "BOARD_TYPE_ASSISTENTE_AMIGA"
 ROTULO_KCONFIG = "Assistente Amiga (ESP32-S3 N16R8 + GC9A01 redondo)"
 
+# ASSISTENTE_ROSTO=0 desliga a carinha holográfica (volta ao visual simples de antes).
+LINHA_ROSTO = (f"    set(DEFAULT_EMOJI_COLLECTION main/boards/{PLACA}/rosto)\n"
+               if os.environ.get("ASSISTENTE_ROSTO", "1").strip().lower() not in ("0", "nao", "não", "false")
+               else "")
+
 BLOCO_CMAKE = f"""elseif(CONFIG_{SIMBOLO})
     set(BOARD_DIR "{PLACA}")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
     set(BUILTIN_ICON_FONT font_material_symbols_16_4)
-    set(DEFAULT_EMOJI_COLLECTION main/boards/{PLACA}/rosto)
-    # Telas feitas no LVGL Pro (assistente/ui_lvglpro): C gerado pelo "lvglpro generate".
+{LINHA_ROSTO}    # Telas feitas no LVGL Pro (assistente/ui_lvglpro): C gerado pelo "lvglpro generate".
     set(ASSISTENTE_UI_DIR ${{CMAKE_CURRENT_SOURCE_DIR}}/../assistente/ui_lvglpro)
     file(GLOB ASSISTENTE_UI_SOURCES
         ${{ASSISTENTE_UI_DIR}}/*.c
