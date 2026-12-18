@@ -105,7 +105,7 @@ void IniciarServo() {
     }
     {
         Settings settings(kNvs, false);
-        g_ligado = settings.GetInt(kChave, 1) != 0;
+        g_ligado = settings.GetInt(kChave, 0) != 0;  // desligado de fábrica: o sinal no pino atrapalhava o som
     }
     const ledc_timer_config_t timer = {
         .speed_mode = kModo,
