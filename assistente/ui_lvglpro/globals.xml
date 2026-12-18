@@ -1,0 +1,66 @@
+<globals>
+	<!-- Posições da tela inicial. Na TFT 240x320 o anel desce um pouco e o
+	     Wi-Fi e o cartão ficam fora dele. O bloco do alvo vem antes do padrão. -->
+	<consts if_target="tft20">
+		<int name="y_anel" value="-14" />
+		<int name="y_hora" value="-30" />
+		<int name="y_data" value="12" />
+		<int name="y_wifi" value="8" />
+		<int name="y_cartao" value="-14" />
+	</consts>
+	<consts>
+		<int name="y_anel" value="0" />
+		<int name="y_hora" value="-16" />
+		<int name="y_data" value="26" />
+		<int name="y_wifi" value="30" />
+		<int name="y_cartao" value="-40" />
+	</consts>
+
+	<!-- Design tokens. Texto grande e alto contraste: a tela tem só 1,28". -->
+	<consts>
+		<color name="cor_fundo_topo" value="0x161C3A" />
+		<color name="cor_fundo_base" value="0x05070F" />
+		<color name="cor_cartao" value="0x1F2850" />
+		<color name="cor_texto" value="0xF4F6FB" />
+		<color name="cor_texto_suave" value="0x9AA4C7" />
+		<color name="cor_destaque" value="0x2DD4BF" />
+		<color name="cor_ouvindo" value="0x8B5CF6" />
+		<color name="cor_ouvindo_claro" value="0xC4B5FD" />
+		<color name="cor_alerta_topo" value="0xFF9F5A" />
+		<color name="cor_alerta_base" value="0xE2456F" />
+	</consts>
+
+	<!-- Montserrat com acentos do português (Latin-1: 0xC0-0xFF). -->
+	<fonts>
+		<bin name="fonte_relogio" size="56" src_path="fonts/Montserrat-Bold.ttf" bpp="4" range="0x2D,0x30-0x3A" as_file="false" />
+		<bin name="fonte_titulo" size="22" src_path="fonts/Montserrat-Bold.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…" as_file="false" />
+		<bin name="fonte_media" size="18" src_path="fonts/Montserrat-SemiBold.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…" as_file="false" />
+		<bin name="fonte_texto" size="15" src_path="fonts/Montserrat-Regular.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" symbols="…•" as_file="false" />
+		<bin name="fonte_pequena" size="13" src_path="fonts/Montserrat-SemiBold.ttf" bpp="4" range="0x20-0x7E,0xC0-0xFF" as_file="false" />
+	</fonts>
+
+	<!-- Ícones Lucide (MIT) em SVG, rasterizados no tamanho final e recoloridos no uso. -->
+	<images>
+		<convert src="images/icons/svg/wifi_high.svg" dest="images/icons/wifi_16.png" width="16" color_format="argb8888" />
+		<data name="icone_wifi" src_path="images/icons/wifi_16.png" color_format="argb8888" />
+		<convert src="images/icons/svg/bell.svg" dest="images/icons/bell_18.png" width="18" color_format="argb8888" />
+		<data name="icone_sino" src_path="images/icons/bell_18.png" color_format="argb8888" />
+		<convert src="images/icons/svg/bell.svg" dest="images/icons/bell_40.png" width="40" color_format="argb8888" />
+		<data name="icone_sino_grande" src_path="images/icons/bell_40.png" color_format="argb8888" />
+		<convert src="images/icons/svg/mic.svg" dest="images/icons/mic_40.png" width="40" color_format="argb8888" />
+		<data name="icone_mic" src_path="images/icons/mic_40.png" color_format="argb8888" />
+		<convert src="images/icons/svg/check.svg" dest="images/icons/check_16.png" width="16" color_format="argb8888" />
+		<data name="icone_ok" src_path="images/icons/check_16.png" color_format="argb8888" />
+	</images>
+
+	<styles>
+		<!-- Fundo noturno em degradê, comum às telas calmas. -->
+		<style name="estilo_tela" bg_color="#cor_fundo_topo" bg_grad_color="#cor_fundo_base" bg_grad_dir="ver" bg_opa="100%" text_color="#cor_texto" text_font="fonte_texto" />
+		<!-- Fundo quente do alerta de lembrete. -->
+		<style name="estilo_alerta" bg_color="#cor_alerta_topo" bg_grad_color="#cor_alerta_base" bg_grad_dir="ver" bg_opa="100%" text_color="0xFFFFFF" />
+		<style name="estilo_texto_suave" text_color="#cor_texto_suave" />
+		<!-- Remove fundo, borda e preenchimento de um lv_obj usado só como forma. -->
+		<style name="estilo_limpo" bg_opa="0" border_width="0" pad_all="0" radius="0" />
+		<style name="estilo_circulo" radius="1000" border_width="0" pad_all="0" />
+	</styles>
+</globals>

@@ -25,9 +25,11 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 #include <expected>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -70,6 +72,9 @@ std::atomic<int> g_barulho_duracao_ms{0};
 std::atomic<int> g_toques{0};
 constexpr int kDeslocamentoPadrao = 12;    // o mesmo do codec original do XiaoZhi
 std::atomic<int> g_mic_desloc{kDeslocamentoPadrao};
+std::mutex g_proximo_mutex;
+std::string g_proximo;  // protegido por g_proximo_mutex
+std::vector<int> g_hoje;  // minutos desde 00:00; protegido por g_proximo_mutex
 std::atomic<int> g_mic_cortes{0};          // amostras saturadas desde o último relatório
 std::atomic<int> g_canal_esq{0};           // energia média dos canais (diagnóstico)
 std::atomic<int> g_canal_dir{0};
@@ -266,6 +271,41 @@ void VerificarLembretes() {
             }
         }
     }
+    // Próximo lembrete do dia (campo opcional; aparece no cartão da tela inicial).
+    {
+        std::string proximo;
+        cJSON* p = cJSON_GetObjectItem(r->get(), "proximo");
+        if (cJSON_IsString(p)) {
+            proximo = p->valuestring;
+        } else if (cJSON_IsObject(p)) {
+            cJSON* hora = cJSON_GetObjectItem(p, "hora");
+            cJSON* texto = cJSON_GetObjectItem(p, "texto");
+            if (cJSON_IsString(hora)) {
+                proximo = hora->valuestring;
+            }
+            if (cJSON_IsString(texto)) {
+                proximo += (proximo.empty() ? "" : "  ") + std::string(texto->valuestring);
+            }
+        }
+        // Compromissos de hoje (campo opcional "hoje"): ["09:00", "14:30"] ou
+        // [{"hora": "09:00", ...}]. Viram marcas no anel do dia.
+        std::vector<int> hoje;
+        cJSON* lista = cJSON_GetObjectItem(r->get(), "hoje");
+        cJSON* h = nullptr;
+        if (cJSON_IsArray(lista)) {
+            cJSON_ArrayForEach(h, lista) {
+                cJSON* valor = cJSON_IsObject(h) ? cJSON_GetObjectItem(h, "hora") : h;
+                int hh = 0, mm = 0;
+                if (cJSON_IsString(valor) && sscanf(valor->valuestring, "%d:%d", &hh, &mm) == 2 &&
+                    hh >= 0 && hh < 24 && mm >= 0 && mm < 60 && hoje.size() < 24) {
+                    hoje.push_back(hh * 60 + mm);
+                }
+            }
+        }
+        std::lock_guard<std::mutex> trava(g_proximo_mutex);
+        g_proximo = proximo;
+        g_hoje = std::move(hoje);
+    }
     cJSON* itens = cJSON_GetObjectItem(r->get(), "itens");
     if (!cJSON_IsArray(itens) || cJSON_GetArraySize(itens) == 0) {
         return;
@@ -292,7 +332,7 @@ void VerificarLembretes() {
             return;
         }
         g_silencio_ate_ms = static_cast<uint32_t>(AgoraMs() + 5000);  // o próprio aviso não conta
-        app.Alert("Lembrete", texto.c_str(), "winking", Lang::Sounds::OGG_POPUP);
+        app.Alert(kStatusLembrete, texto.c_str(), "winking", Lang::Sounds::OGG_POPUP);
 #if LEMBRETE_FALADO
         // Pede para a IA falar o lembrete em voz alta (uma frase curta).
         app.WakeWordInvoke("[Aviso automático do aparelho, não é a usuária falando] "
@@ -513,7 +553,8 @@ void RegistrarFerramentas() {
     mcp.AddTool(
         "self.agenda.consultar",
         "Lista os próximos lembretes e compromissos da agenda. Use quando ela perguntar o que tem hoje, "
-        "amanhã ou na semana. Resuma em poucas frases; se forem muitos, ofereça mandar por e-mail.",
+        "amanhã ou na semana, ou o que são as marcas no anel do relógio da tela (cada marca é um "
+        "compromisso de hoje, na posição do horário). Resuma em poucas frases; se forem muitos, ofereça mandar por e-mail.",
         PropertyList({Property("dias", kPropertyTypeInteger, 7, 1, 60)}),
         [](const PropertyList& p) -> ToolResult {
             cJSON* dados = cJSON_CreateObject();
@@ -563,6 +604,16 @@ void InformarCanais(float energia_esquerda, float energia_direita, bool usando_d
     }
 }
 
+std::string ProximoLembrete() {
+    std::lock_guard<std::mutex> trava(g_proximo_mutex);
+    return g_proximo;
+}
+
+std::vector<int> CompromissosHoje() {
+    std::lock_guard<std::mutex> trava(g_proximo_mutex);
+    return g_hoje;
+}
+
 bool SomAgora() {
     const int atual = g_mic_atual;
     const int fundo = g_mic_fundo;
@@ -570,11 +621,12 @@ bool SomAgora() {
 }
 
 std::string EnderecoRepositorio() {
-    constexpr std::string_view kFim = "/ota/manifest.json";
-    if (!g_ota_url.ends_with(kFim)) {
+    // .../ota/manifest.json (tela redonda) ou .../ota/manifest-<tela>.json (outras telas)
+    const size_t pos = g_ota_url.rfind("/ota/manifest");
+    if (pos == std::string::npos || !g_ota_url.ends_with(".json")) {
         return "";
     }
-    return g_ota_url.substr(0, g_ota_url.size() - kFim.size());
+    return g_ota_url.substr(0, pos);
 }
 
 int DeslocamentoMic() {

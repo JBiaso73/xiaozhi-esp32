@@ -1,0 +1,13 @@
+<!-- Assistente Amiga: tela redonda GC9A01 de 240x240 e TFT 2,0" de 240x320.
+     lvgl_version igual ao do firmware (main/idf_component.yml: lvgl ~9.5.0). -->
+<project name="assistente_ui" lvgl_version="9.5.0" theme="simple">
+	<targets>
+		<target name="gc9a01">
+			<display width="240" height="240" />
+		</target>
+		<!-- TFT 2,0" GMT020-02 (ST7789V), retrato -->
+		<target name="tft20">
+			<display width="240" height="320" />
+		</target>
+	</targets>
+</project>

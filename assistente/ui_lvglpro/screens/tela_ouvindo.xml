@@ -1,0 +1,30 @@
+<!-- Tela "ouvindo": ondas em volta do microfone enquanto ela fala. -->
+<screen>
+	<view>
+		<style name="estilo_tela" />
+
+		<lv_label text="Pode falar" align="top_mid" y="22" style_text_font="fonte_pequena">
+			<style name="estilo_texto_suave" />
+		</lv_label>
+
+		<!-- Ondas: três círculos com opacidade decrescente. -->
+		<lv_obj width="176" height="176" align="center" y="-6" scrollable="false" clickable="false"
+			style_bg_color="#cor_ouvindo" style_bg_opa="14%">
+			<style name="estilo_circulo" />
+		</lv_obj>
+		<lv_obj width="138" height="138" align="center" y="-6" scrollable="false" clickable="false"
+			style_bg_color="#cor_ouvindo" style_bg_opa="26%">
+			<style name="estilo_circulo" />
+		</lv_obj>
+		<lv_obj width="100" height="100" align="center" y="-6" scrollable="false" clickable="false"
+			style_bg_color="#cor_ouvindo_claro" style_bg_grad_color="#cor_ouvindo" style_bg_grad_dir="ver"
+			style_bg_opa="100%"
+			style_shadow_width="24" style_shadow_color="#cor_ouvindo" style_shadow_opa="60%">
+			<style name="estilo_circulo" />
+			<lv_image src="icone_mic" align="center"
+				style_image_recolor="0xFFFFFF" style_image_recolor_opa="100%" />
+		</lv_obj>
+
+		<lv_label text="Estou ouvindo…" align="bottom_mid" y="-30" style_text_font="fonte_media" />
+	</view>
+</screen>

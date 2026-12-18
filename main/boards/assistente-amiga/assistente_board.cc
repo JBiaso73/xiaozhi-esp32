@@ -1,4 +1,5 @@
-// Placa "assistente-amiga": ESP32-S3 N16R8 + INMP441 + MAX98357A + GC9A01.
+// Placa "assistente-amiga": ESP32-S3 N16R8 + INMP441 + MAX98357A + tela GC9A01 redonda
+// (padrão) ou GMT020-02 2,0" ST7789 240x320 (ASSISTENTE_TELA no gerado.h).
 // Derivada de boards/bread-compact-wifi-lcd, com:
 //  - tela redonda GC9A01 sem pino de luz de fundo
 //  - sensor de toque (toque = falar/parar, segurar = encerrar), lido de um jeito
@@ -15,6 +16,13 @@
 #include "led/single_led.h"
 #include "lvgl_theme.h"
 #include "ferramentas.h"
+#include "assets/lang_config.h"
+
+// Telas geradas pelo LVGL Pro a partir de assistente/ui_lvglpro/*.xml.
+#ifndef LV_LVGL_H_INCLUDE_SIMPLE
+#define LV_LVGL_H_INCLUDE_SIMPLE
+#endif
+#include "assistente_ui.h"
 
 #include <driver/gpio.h>
 #include <driver/i2s_std.h>
@@ -30,7 +38,15 @@
 #include <driver/spi_common.h>
 #include "esp_lcd_gc9a01.h"
 
+#include <wifi_manager.h>
+
+#include <cctype>
+#include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <string>
 #include <vector>
 
 #define TAG "AssistenteBoard"
@@ -173,10 +189,15 @@ private:
 };
 
 // -----------------------------------------------------------------------------
-// Tela redonda: o layout padrão do XiaoZhi é pensado para tela quadrada e, no
-// círculo de 240 px, corta a hora e o status em cima e o texto embaixo.
-// Aqui o layout é montado normalmente e depois ajustado para caber no círculo.
-// Medidas em % da largura, para continuar certo se a tela mudar de tamanho.
+// Tela redonda. Duas partes:
+//  1) O layout padrão do XiaoZhi (pensado para tela quadrada) é ajustado para
+//     caber no círculo de 240 px. Ele continua sendo usado enquanto a IA fala,
+//     em avisos de erro, configuração de Wi-Fi e atualização.
+//  2) Telas próprias feitas no LVGL Pro (assistente/ui_lvglpro), trocadas
+//     conforme o estado do aparelho:
+//       em espera          -> tela_inicio   (relógio, data, anel do dia, próximo lembrete)
+//       ouvindo            -> tela_ouvindo  (microfone com ondas)
+//       hora do lembrete   -> tela_lembrete (até ela falar com a assistente ou 10 min)
 // -----------------------------------------------------------------------------
 class TelaRedonda : public SpiLcdDisplay {
 public:
@@ -190,6 +211,118 @@ public:
         }
         SpiLcdDisplay::SetupUI();
         DisplayLockGuard lock(this);
+        if (DISPLAY_REDONDO) {
+            AjustarLayoutPadrao();  // a tela retangular usa o layout padrão como está
+            AjustarFaixas();
+        }
+        CriarTelasProprias();
+        Atualizar(true);
+    }
+
+    void SetStatus(const char* status) override {
+        SpiLcdDisplay::SetStatus(status);
+        if (status == nullptr) {
+            return;
+        }
+        DisplayLockGuard lock(this);
+        const auto estado = Application::GetInstance().GetDeviceState();
+        if (strcmp(status, assistente::kStatusLembrete) == 0) {
+            lembrete_ativo_ = true;
+            lembrete_desde_ms_ = esp_timer_get_time() / 1000;
+            alerta_ativo_ = false;
+        } else {
+            // Títulos normais: relógio, "Em espera", "Conectando", "Ouvindo",
+            // "Falando". Qualquer outro é um aviso (erro, ativação, atualização)
+            // e fica no layout padrão até o próximo título normal.
+            alerta_ativo_ = !(EhHora(status) || strcmp(status, Lang::Strings::STANDBY) == 0 ||
+                              strcmp(status, Lang::Strings::CONNECTING) == 0 ||
+                              strcmp(status, Lang::Strings::LISTENING) == 0 ||
+                              strcmp(status, Lang::Strings::SPEAKING) == 0);
+        }
+        if (estado == kDeviceStateListening) {
+            lembrete_ativo_ = false;  // ela já está falando com a assistente
+        }
+        Atualizar(true);
+    }
+
+    void SetChatMessage(const char* role, const char* content) override {
+        SpiLcdDisplay::SetChatMessage(role, content);
+        // Com texto de várias linhas, o padrão encosta a faixa no fundo da tela a cada
+        // fala (no círculo, isso corta o texto). Aqui ela volta para a altura certa.
+        if (DISPLAY_REDONDO && bottom_bar_ != nullptr) {
+            DisplayLockGuard lock(this);
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
+        }
+        // No Alert() do lembrete, a mensagem "system" é o texto do lembrete.
+        if (lembrete_ativo_ && role != nullptr && content != nullptr && content[0] != '\0' &&
+            strcmp(role, "system") == 0) {
+            DisplayLockGuard lock(this);
+            MostrarTextoLembrete(content);
+        }
+    }
+
+    void UpdateStatusBar(bool update_all = false) override {
+        SpiLcdDisplay::UpdateStatusBar(update_all);
+        DisplayLockGuard lock(this);
+        if (lembrete_ativo_ && esp_timer_get_time() / 1000 - lembrete_desde_ms_ > 10 * 60 * 1000) {
+            lembrete_ativo_ = false;  // ninguém respondeu: volta ao relógio depois de 10 min
+        }
+        Atualizar(update_all);
+    }
+
+    // Qualquer troca de tema (inclusive a que o sistema faz ao carregar as
+    // imagens) volta para o escuro e repõe as faixas do jeito da tela redonda.
+    // O SetTheme padrão muda o fundo e a fonte da tela ATIVA: aplica sempre no
+    // layout padrão, para não estragar as telas próprias.
+    void SetTheme(Theme* theme) override {
+        auto escuro = LvglThemeManager::GetInstance().GetTheme("dark");
+        DisplayLockGuard lock(this);
+        lv_obj_t* atual = lv_screen_active();
+        if (tela_padrao_ != nullptr && atual != tela_padrao_) {
+            lv_screen_load(tela_padrao_);
+        }
+        SpiLcdDisplay::SetTheme(escuro != nullptr ? escuro : theme);
+        if (DISPLAY_REDONDO) {
+            AjustarFaixas();
+        }
+        if (atual != nullptr && lv_screen_active() != atual) {
+            lv_screen_load(atual);
+        }
+    }
+
+private:
+    lv_obj_t* tela_padrao_ = nullptr;
+    lv_obj_t* tela_inicio_ = nullptr;
+    lv_obj_t* tela_ouvindo_ = nullptr;
+    lv_obj_t* tela_lembrete_ = nullptr;
+    // Partes que mudam (nomes definidos no XML)
+    lv_obj_t* hora_ = nullptr;
+    lv_obj_t* data_ = nullptr;
+    lv_obj_t* anel_dia_ = nullptr;
+    lv_obj_t* wifi_ = nullptr;
+    lv_obj_t* cartao_ = nullptr;
+    lv_obj_t* texto_cartao_ = nullptr;
+    lv_obj_t* titulo_lembrete_ = nullptr;
+    lv_obj_t* quando_lembrete_ = nullptr;
+
+    bool lembrete_ativo_ = false;
+    bool alerta_ativo_ = false;
+    int64_t lembrete_desde_ms_ = 0;
+    int ultimo_minuto_ = -1;
+    std::string ultimo_cartao_;
+    // Marcas dos compromissos de hoje no anel do dia.
+    static constexpr int kMaxMarcas = 24;
+    lv_obj_t* marcas_[kMaxMarcas] = {};
+    std::vector<int> ultimas_marcas_;
+    int ultimo_minuto_marcas_ = -1;
+
+    static bool EhHora(const char* s) {
+        return strlen(s) == 5 && isdigit((unsigned char)s[0]) && isdigit((unsigned char)s[1]) &&
+               s[2] == ':' && isdigit((unsigned char)s[3]) && isdigit((unsigned char)s[4]);
+    }
+
+    // Layout padrão (usado enquanto ela fala, com o rosto) ajustado ao círculo.
+    void AjustarLayoutPadrao() {
         const int w = width_;
         const int h = height_;
 
@@ -229,30 +362,9 @@ public:
         if (emoji_box_ != nullptr) {
             lv_obj_align(emoji_box_, LV_ALIGN_CENTER, 0, h * 1 / 100);
         }
-        AjustarFaixas();
         ESP_LOGI(TAG, "Layout ajustado para tela redonda %dx%d", w, h);
     }
 
-    // Qualquer troca de tema (inclusive a que o sistema faz ao carregar as
-    // imagens) volta para o escuro e repõe as faixas do jeito da tela redonda.
-    void SetTheme(Theme* theme) override {
-        auto escuro = LvglThemeManager::GetInstance().GetTheme("dark");
-        SpiLcdDisplay::SetTheme(escuro != nullptr ? escuro : theme);
-        DisplayLockGuard lock(this);
-        AjustarFaixas();
-    }
-
-    // Com texto de várias linhas, o padrão encosta a faixa no fundo da tela a cada
-    // fala (no círculo, isso corta o texto). Aqui ela volta para a altura certa.
-    void SetChatMessage(const char* role, const char* content) override {
-        SpiLcdDisplay::SetChatMessage(role, content);
-        DisplayLockGuard lock(this);
-        if (bottom_bar_ != nullptr) {
-            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
-        }
-    }
-
-private:
     // Distância da legenda até a borda de baixo: fica entre o queixo e os ícones.
     int AlturaLegenda() const { return height_ * 11 / 100; }
 
@@ -269,6 +381,184 @@ private:
             lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
             lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_40, 0);
             lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
+        }
+    }
+
+    void CriarTelasProprias() {
+        tela_padrao_ = lv_screen_active();
+        lv_display_t* disp = lv_obj_get_display(tela_padrao_);
+        // O código gerado liga o tema "simple" do LVGL Pro. As telas são criadas
+        // com ele (como no protótipo) e depois o tema do XiaoZhi volta.
+        lv_theme_t* tema_xiaozhi = lv_display_get_theme(disp);
+        // Escolhe as posições do LVGL Pro feitas para esta tela (redonda ou 240x320).
+        assistente_ui_set_target(DISPLAY_REDONDO ? ASSISTENTE_UI_TARGET_GC9A01
+                                                 : ASSISTENTE_UI_TARGET_TFT20);
+        assistente_ui_init(nullptr);
+        tela_inicio_ = tela_inicio_create();
+        tela_ouvindo_ = tela_ouvindo_create();
+        tela_lembrete_ = tela_lembrete_create();
+        lv_display_set_theme(disp, tema_xiaozhi);
+        if (tela_inicio_ == nullptr || tela_ouvindo_ == nullptr || tela_lembrete_ == nullptr) {
+            ESP_LOGE(TAG, "Telas LVGL Pro não foram criadas; usando só o layout padrão");
+            tela_inicio_ = tela_ouvindo_ = tela_lembrete_ = nullptr;
+            return;
+        }
+
+        hora_ = lv_obj_find_by_name(tela_inicio_, "hora");
+        data_ = lv_obj_find_by_name(tela_inicio_, "data");
+        anel_dia_ = lv_obj_find_by_name(tela_inicio_, "anel_dia");
+        wifi_ = lv_obj_find_by_name(tela_inicio_, "wifi");
+        cartao_ = lv_obj_find_by_name(tela_inicio_, "cartao_lembrete");
+        texto_cartao_ = lv_obj_find_by_name(tela_inicio_, "texto_lembrete");
+        titulo_lembrete_ = lv_obj_find_by_name(tela_lembrete_, "titulo");
+        quando_lembrete_ = lv_obj_find_by_name(tela_lembrete_, "quando");
+
+        // Textos de exemplo do protótipo saem; o cartão só aparece com lembrete.
+        if (hora_ != nullptr) lv_label_set_text(hora_, "--:--");
+        if (data_ != nullptr) lv_label_set_text(data_, "");
+        if (anel_dia_ != nullptr) lv_arc_set_value(anel_dia_, 0);
+        if (cartao_ != nullptr) lv_obj_add_flag(cartao_, LV_OBJ_FLAG_HIDDEN);
+        if (texto_cartao_ != nullptr) {
+            // Texto longo vira "..." em vez de sair do círculo.
+            lv_label_set_long_mode(texto_cartao_, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_set_style_max_width(texto_cartao_, width_ * 60 / 100, 0);
+        }
+        if (titulo_lembrete_ != nullptr) {
+            // No máximo duas linhas.
+            const lv_font_t* fonte = lv_obj_get_style_text_font(titulo_lembrete_, LV_PART_MAIN);
+            lv_label_set_long_mode(titulo_lembrete_, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_set_style_max_height(titulo_lembrete_, lv_font_get_line_height(fonte) * 2, 0);
+        }
+        ESP_LOGI(TAG, "Telas LVGL Pro criadas");
+    }
+
+    void MostrarTextoLembrete(const char* texto) {
+        if (titulo_lembrete_ != nullptr) {
+            lv_label_set_text(titulo_lembrete_, texto);
+        }
+        if (quando_lembrete_ != nullptr) {
+            time_t agora = time(nullptr);
+            struct tm tm_agora;
+            localtime_r(&agora, &tm_agora);
+            char quando[16];
+            if (tm_agora.tm_year >= 2025 - 1900) {
+                strftime(quando, sizeof(quando), "às %H:%M", &tm_agora);
+            } else {
+                quando[0] = '\0';
+            }
+            lv_label_set_text(quando_lembrete_, quando);
+        }
+    }
+
+    void AtualizarInicio(bool forcar) {
+        time_t agora = time(nullptr);
+        struct tm tm_agora;
+        localtime_r(&agora, &tm_agora);
+        const bool hora_certa = tm_agora.tm_year >= 2025 - 1900;
+        const int minuto = hora_certa ? tm_agora.tm_hour * 60 + tm_agora.tm_min : -2;
+        if (forcar || minuto != ultimo_minuto_) {
+            ultimo_minuto_ = minuto;
+            static const char* const kDias[] = {"domingo", "segunda", "terça", "quarta",
+                                                "quinta", "sexta", "sábado"};
+            static const char* const kMeses[] = {"jan", "fev", "mar", "abr", "mai", "jun",
+                                                 "jul", "ago", "set", "out", "nov", "dez"};
+            char hora[8] = "--:--";
+            char data[40] = "";
+            if (hora_certa) {
+                strftime(hora, sizeof(hora), "%H:%M", &tm_agora);
+                snprintf(data, sizeof(data), "%s, %d de %s", kDias[tm_agora.tm_wday],
+                         tm_agora.tm_mday, kMeses[tm_agora.tm_mon]);
+            }
+            if (hora_ != nullptr) lv_label_set_text(hora_, hora);
+            if (data_ != nullptr) lv_label_set_text(data_, data);
+            if (anel_dia_ != nullptr) lv_arc_set_value(anel_dia_, hora_certa ? minuto * 100 / 1440 : 0);
+        }
+        if (wifi_ != nullptr) {
+            // Ícone apagado quando o Wi-Fi caiu.
+            const bool conectado = WifiManager::GetInstance().IsConnected();
+            lv_obj_set_style_image_opa(wifi_, conectado ? LV_OPA_COVER : LV_OPA_30, 0);
+        }
+        auto compromissos = assistente::CompromissosHoje();
+        if (forcar || compromissos != ultimas_marcas_ || minuto != ultimo_minuto_marcas_) {
+            ultimas_marcas_ = std::move(compromissos);
+            ultimo_minuto_marcas_ = minuto;
+            DesenharMarcas(hora_certa ? minuto : -1);
+        }
+        const std::string proximo = assistente::ProximoLembrete();
+        if (forcar || proximo != ultimo_cartao_) {
+            ultimo_cartao_ = proximo;
+            if (cartao_ != nullptr && texto_cartao_ != nullptr) {
+                lv_label_set_text(texto_cartao_, proximo.c_str());
+                lv_obj_set_flag(cartao_, LV_OBJ_FLAG_HIDDEN, proximo.empty());
+            }
+        }
+    }
+
+    // Uma bolinha no anel para cada compromisso de hoje, na posição do horário
+    // (o anel começa no alto à meia-noite e anda no sentido do relógio). Os que
+    // ainda vão acontecer ficam laranja; os que já passaram, brancos e discretos.
+    void DesenharMarcas(int minuto_agora) {
+        if (anel_dia_ == nullptr || tela_inicio_ == nullptr) {
+            return;
+        }
+        lv_obj_update_layout(tela_inicio_);
+        lv_area_t area;
+        lv_obj_get_coords(anel_dia_, &area);
+        const float cx = (area.x1 + area.x2) / 2.0f;
+        const float cy = (area.y1 + area.y2) / 2.0f;
+        const int espessura = lv_obj_get_style_arc_width(anel_dia_, LV_PART_MAIN);
+        const float raio = lv_area_get_width(&area) / 2.0f - espessura / 2.0f;
+        const int tamanho = espessura + 6;  // um pouco mais larga que o anel
+        for (int i = 0; i < kMaxMarcas; ++i) {
+            const bool usada = i < static_cast<int>(ultimas_marcas_.size());
+            if (!usada) {
+                if (marcas_[i] != nullptr) {
+                    lv_obj_add_flag(marcas_[i], LV_OBJ_FLAG_HIDDEN);
+                }
+                continue;
+            }
+            if (marcas_[i] == nullptr) {
+                marcas_[i] = lv_obj_create(tela_inicio_);
+                lv_obj_remove_style_all(marcas_[i]);
+                lv_obj_set_size(marcas_[i], tamanho, tamanho);
+                lv_obj_set_style_radius(marcas_[i], LV_RADIUS_CIRCLE, 0);
+                lv_obj_set_style_bg_opa(marcas_[i], LV_OPA_COVER, 0);
+                lv_obj_set_style_border_width(marcas_[i], 2, 0);
+                lv_obj_set_style_border_color(marcas_[i], lv_color_hex(0x05070F), 0);
+                lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_CLICKABLE);
+                lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_SCROLLABLE);
+            }
+            const int m = ultimas_marcas_[i];
+            const float angulo = (270.0f + m * 360.0f / 1440.0f) * 3.14159265f / 180.0f;
+            const int x = static_cast<int>(cx + raio * cosf(angulo) - tamanho / 2.0f + 0.5f);
+            const int y = static_cast<int>(cy + raio * sinf(angulo) - tamanho / 2.0f + 0.5f);
+            lv_obj_set_pos(marcas_[i], x, y);
+            const bool passou = minuto_agora >= 0 && m < minuto_agora;
+            lv_obj_set_style_bg_color(marcas_[i], passou ? lv_color_hex(0xF4F6FB) : lv_color_hex(0xFF9F5A), 0);
+            lv_obj_set_style_bg_opa(marcas_[i], passou ? LV_OPA_60 : LV_OPA_COVER, 0);
+            lv_obj_remove_flag(marcas_[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+
+    // Escolhe a tela pelo estado do aparelho. Chamar com a tela travada.
+    void Atualizar(bool forcar) {
+        if (tela_padrao_ == nullptr || tela_inicio_ == nullptr) {
+            return;  // telas próprias indisponíveis: só o layout padrão
+        }
+        const auto estado = Application::GetInstance().GetDeviceState();
+        lv_obj_t* destino = tela_padrao_;
+        if (lembrete_ativo_) {
+            destino = tela_lembrete_;
+        } else if (estado == kDeviceStateIdle && !alerta_ativo_) {
+            destino = tela_inicio_;
+        } else if (estado == kDeviceStateListening) {
+            destino = tela_ouvindo_;
+        }
+        if (destino == tela_inicio_) {
+            AtualizarInicio(forcar);
+        }
+        if (lv_screen_active() != destino) {
+            lv_screen_load(destino);
         }
     }
 };
@@ -405,9 +695,14 @@ private:
         panel_config.reset_gpio_num = DISPLAY_RST_PIN;
         panel_config.rgb_ele_order = DISPLAY_RGB_ORDER;
         panel_config.bits_per_pixel = 16;
+#if DISPLAY_REDONDO
         // Sequência de inicialização padrão do driver GC9A01 (a mesma que
         // funciona na placa bread-compact-wifi-lcd).
         ESP_ERROR_CHECK(esp_lcd_new_panel_gc9a01(panel_io, &panel_config, &panel));
+#else
+        // GMT020-02 2,0": controlador ST7789V (driver que já vem no ESP-IDF).
+        ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(panel_io, &panel_config, &panel));
+#endif
 
         esp_lcd_panel_reset(panel);
         esp_lcd_panel_init(panel);

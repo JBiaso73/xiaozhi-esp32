@@ -1,0 +1,18 @@
+list(
+  APPEND
+  LV_EDITOR_PROJECT_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/assistente_ui_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/assistente_ui.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/fonte_media_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/fonte_pequena_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/fonte_relogio_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/fonte_texto_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/fonte_titulo_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icone_mic_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icone_ok_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icone_sino_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icone_sino_grande_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icone_wifi_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/tela_inicio_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/tela_lembrete_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/tela_ouvindo_gen.c)

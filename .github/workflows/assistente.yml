@@ -10,6 +10,9 @@
 # Secrets necessários (Settings > Secrets and variables > Actions):
 #   APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN, WIFI_2_SSID, WIFI_2_SENHA
 #   opcionais: WIFI_1_SSID, WIFI_1_SENHA (sua rede, para testar em casa)
+#
+# Cada tela tem a sua atualização remota: a redonda lê ota/manifest.json (como
+# sempre) e as outras leem ota/manifest-<tela>.json. Publicar uma não apaga as outras.
 
 name: Firmware da Assistente
 
@@ -36,6 +39,14 @@ on:
           - "wn9_mycroft_tts     | Mycroft (masculino)"
           - "wn9_computer_tts    | Computer (neutro)"
         default: "wn9_sophia_tts      | Sophia (feminino)"
+      tela:
+        description: "Tela do aparelho (use a MESMA na instalação e nas atualizações dele)"
+        type: choice
+        options:
+          - "gc9a01    | Redonda 1,28 pol. 240x240 (a original)"
+          - "tft20_7p  | GMT020-02 2,0 pol. 240x320, placa preta, 7 pinos"
+          - "tft20_8p  | GMT020-02 2,0 pol. 240x320, placa azul, 8 pinos"
+        default: "gc9a01    | Redonda 1,28 pol. 240x240 (a original)"
       lembrete_falado:
         description: "A IA fala os lembretes em voz alta (além de tela + som)"
         type: boolean
@@ -49,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:release-v6.1
+    env:
+      TELA: ${{ inputs.tela }}
     steps:
       - name: Baixar código
         uses: actions/checkout@v7
@@ -65,8 +78,12 @@ jobs:
           WIFI_2_SENHA: ${{ secrets.WIFI_2_SENHA || secrets.WIFI2_SENHA || secrets.WIFI_SENHA_2 || secrets.WIFI_2_PASSWORD || secrets.WIFI2_PASSWORD || vars.WIFI_2_SENHA || vars.WIFI2_SENHA }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
-          OTA_MANIFESTO_URL: https://raw.githubusercontent.com/${{ github.repository }}/ota/manifest.json
         run: |
+          TELA=$(echo "$TELA" | cut -d'|' -f1 | xargs)
+          if [[ "$TELA" == "gc9a01" ]]; then MANIFESTO=manifest.json; else MANIFESTO="manifest-${TELA}.json"; fi
+          export ASSISTENTE_TELA="$TELA"
+          export OTA_MANIFESTO_URL="https://raw.githubusercontent.com/${{ github.repository }}/ota/${MANIFESTO}"
+          echo "Tela: $TELA  (atualização remota: $MANIFESTO)"
           python assistente/instalar_placa.py --registrar
           if [[ "${{ inputs.modo }}" == "atualizacao" ]]; then
             python assistente/instalar_placa.py --gerar --sem-segredos
@@ -85,7 +102,8 @@ jobs:
           mkdir -p saida
           cp build/xiaozhi.bin saida/
           if [[ "${{ inputs.modo }}" == "instalacao" ]]; then
-            cp build/merged-binary.bin "saida/assistente-instalacao-v${{ github.run_number }}.bin"
+            TELA=$(echo "$TELA" | cut -d'|' -f1 | xargs)
+            cp build/merged-binary.bin "saida/assistente-instalacao-${TELA}-v${{ github.run_number }}.bin"
           fi
 
       - name: Guardar o firmware para baixar
@@ -101,13 +119,26 @@ jobs:
         shell: bash
         run: |
           VERSAO=${{ github.run_number }}
+          TELA=$(echo "$TELA" | cut -d'|' -f1 | xargs)
+          if [[ "$TELA" == "gc9a01" ]]; then MANIFESTO=manifest.json; else MANIFESTO="manifest-${TELA}.json"; fi
           URL_BASE="https://raw.githubusercontent.com/${{ github.repository }}/ota"
+          REMOTO="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           rm -rf /tmp/ota && mkdir -p /tmp/ota && cd /tmp/ota
           git init -q -b ota
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          cp "$GITHUB_WORKSPACE/build/xiaozhi.bin" "firmware-v${VERSAO}.bin"
-          printf '{\n  "versao": "%s",\n  "url": "%s/firmware-v%s.bin"\n}\n' "$VERSAO" "$URL_BASE" "$VERSAO" > manifest.json
-          git add . && git commit -q -m "Atualização remota v${VERSAO}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota
-          echo "Publicado: ${URL_BASE}/manifest.json -> versão ${VERSAO}"
+          # Mantém as atualizações das OUTRAS telas (manifestos e o firmware que cada um aponta).
+          if git fetch -q --depth 1 "$REMOTO" ota 2>/dev/null; then
+            for m in $(git ls-tree --name-only FETCH_HEAD | grep -E '^manifest(-[a-z0-9_]+)?\.json$'); do
+              [[ "$m" == "$MANIFESTO" ]] && continue
+              git show "FETCH_HEAD:$m" > "$m"
+              BIN=$(sed -n 's#.*"url": *"[^"]*/\([^"/]*\.bin\)".*#\1#p' "$m")
+              if [[ -n "$BIN" ]]; then git show "FETCH_HEAD:$BIN" > "$BIN" || echo "Aviso: $BIN não encontrado"; fi
+            done
+          fi
+          cp "$GITHUB_WORKSPACE/build/xiaozhi.bin" "firmware-${TELA}-v${VERSAO}.bin"
+          printf '{\n  "versao": "%s",\n  "url": "%s/firmware-%s-v%s.bin"\n}\n' "$VERSAO" "$URL_BASE" "$TELA" "$VERSAO" > "$MANIFESTO"
+          git add . && git commit -q -m "Atualização remota v${VERSAO} (${TELA})"
+          git push -f "$REMOTO" ota
+          echo "Publicado: ${URL_BASE}/${MANIFESTO} -> versão ${VERSAO}"
+          ls -l
