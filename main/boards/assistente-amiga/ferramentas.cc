@@ -3,6 +3,8 @@
 
 #include "ferramentas.h"
 #include "config.h"
+#include "internet.h"
+#include "servo.h"
 
 #include "application.h"
 #include "assets/lang_config.h"
@@ -28,6 +30,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #define TAG "Assistente"
@@ -550,11 +553,15 @@ void RegistrarFerramentas() {
             cJSON_AddStringToObject(dados, "trecho", p["trecho"].value<std::string>().c_str());
             return AcaoComTexto("cancelar", dados);
         });
+
+    RegistrarFerramentasInternet();
+    RegistrarFerramentaServo();
 }
 
 void IniciarVigia() {
     // Pilha em RAM interna: a tarefa grava na NVS (memória flash).
     xTaskCreatePinnedToCore(TarefaVigia, "assistente_vigia", 10240, nullptr, 2, nullptr, 0);
+    IniciarServo();
 }
 
 void EncerrarConversaAgora() {
@@ -581,6 +588,21 @@ void InformarCanais(float energia_esquerda, float energia_direita, bool usando_d
 std::string ProximoLembrete() {
     std::lock_guard<std::mutex> trava(g_proximo_mutex);
     return g_proximo;
+}
+
+bool SomAgora() {
+    const int atual = g_mic_atual;
+    const int fundo = g_mic_fundo;
+    return atual > -500 && atual > fundo + 120;  // mais de 12 dB acima do fundo e acima de -50 dBFS
+}
+
+std::string EnderecoRepositorio() {
+    // .../ota/manifest.json (tela redonda) ou .../ota/manifest-<tela>.json (outras telas)
+    const size_t pos = g_ota_url.rfind("/ota/manifest");
+    if (pos == std::string::npos || !g_ota_url.ends_with(".json")) {
+        return "";
+    }
+    return g_ota_url.substr(0, pos);
 }
 
 int DeslocamentoMic() {

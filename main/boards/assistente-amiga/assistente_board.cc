@@ -14,6 +14,7 @@
 #include "button.h"
 #include "config.h"
 #include "led/single_led.h"
+#include "lvgl_theme.h"
 #include "ferramentas.h"
 #include "assets/lang_config.h"
 
@@ -25,7 +26,9 @@
 
 #include <driver/gpio.h>
 #include <driver/i2s_std.h>
+#include <esp_event.h>
 #include <esp_log.h>
+#include <esp_netif.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -46,6 +49,47 @@
 #include <vector>
 
 #define TAG "AssistenteBoard"
+
+// DNS de reserva. Alguns roteadores não respondem às consultas de nome do
+// ESP32 (o Wi-Fi conecta, ganha IP, mas "api.tenclass.net" nunca resolve:
+// getaddrinfo() 202). Ao ganhar o IP, mantém o DNS do roteador como principal
+// e acrescenta Google e Cloudflare: se o roteador não responder, o ESP32
+// pergunta ao próximo sozinho.
+namespace dns_reserva {
+
+void AoGanharIp(void*, esp_event_base_t, int32_t, void* dados) {
+    auto* evento = static_cast<ip_event_got_ip_t*>(dados);
+    esp_netif_t* netif = evento->esp_netif;
+
+    esp_netif_dns_info_t atual = {};
+    if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_MAIN, &atual) == ESP_OK) {
+        if (atual.ip.type == ESP_IPADDR_TYPE_V4) {
+            ESP_LOGI(TAG, "DNS do roteador: " IPSTR, IP2STR(&atual.ip.u_addr.ip4));
+        } else {
+            ESP_LOGI(TAG, "DNS do roteador: IPv6");
+        }
+    }
+
+    esp_netif_dns_info_t reserva = {};
+    reserva.ip.type = ESP_IPADDR_TYPE_V4;
+    reserva.ip.u_addr.ip4.addr = ESP_IP4TOADDR(8, 8, 8, 8);
+    esp_err_t r1 = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &reserva);
+    reserva.ip.u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1);
+    esp_err_t r2 = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_FALLBACK, &reserva);
+    ESP_LOGI(TAG, "DNS de reserva: 8.8.8.8 (%s) e 1.1.1.1 (%s)",
+             esp_err_to_name(r1), esp_err_to_name(r2));
+}
+
+void Ativar() {
+    // Pode já existir (o Wi-Fi também cria); o erro "já existe" é normal.
+    esp_event_loop_create_default();
+    esp_err_t r = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &AoGanharIp, nullptr);
+    if (r != ESP_OK) {
+        ESP_LOGW(TAG, "DNS de reserva não ativado: %s", esp_err_to_name(r));
+    }
+}
+
+}  // namespace dns_reserva
 
 // Mesmo codec do padrão (INMP441 + MAX98357A), com estas diferenças na leitura
 // do microfone:
@@ -159,10 +203,16 @@ public:
     using SpiLcdDisplay::SpiLcdDisplay;
 
     void SetupUI() override {
+        // O rosto (pasta "rosto") é desenhado sobre fundo preto: a tela fica
+        // sempre no tema escuro (no claro, a hora sai preta sobre o rosto).
+        if (auto escuro = LvglThemeManager::GetInstance().GetTheme("dark")) {
+            current_theme_ = escuro;
+        }
         SpiLcdDisplay::SetupUI();
         DisplayLockGuard lock(this);
         if (DISPLAY_REDONDO) {
             AjustarLayoutPadrao();  // a tela retangular usa o layout padrão como está
+            AjustarFaixas();
         }
         CriarTelasProprias();
         Atualizar(true);
@@ -196,6 +246,12 @@ public:
 
     void SetChatMessage(const char* role, const char* content) override {
         SpiLcdDisplay::SetChatMessage(role, content);
+        // Com texto de várias linhas, o padrão encosta a faixa no fundo da tela a cada
+        // fala (no círculo, isso corta o texto). Aqui ela volta para a altura certa.
+        if (DISPLAY_REDONDO && bottom_bar_ != nullptr) {
+            DisplayLockGuard lock(this);
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
+        }
         // No Alert() do lembrete, a mensagem "system" é o texto do lembrete.
         if (lembrete_ativo_ && role != nullptr && content != nullptr && content[0] != '\0' &&
             strcmp(role, "system") == 0) {
@@ -213,15 +269,21 @@ public:
         Atualizar(update_all);
     }
 
-    // O SetTheme padrão muda o fundo e a fonte da tela ATIVA. Aplica sempre no
+    // Qualquer troca de tema (inclusive a que o sistema faz ao carregar as
+    // imagens) volta para o escuro e repõe as faixas do jeito da tela redonda.
+    // O SetTheme padrão muda o fundo e a fonte da tela ATIVA: aplica sempre no
     // layout padrão, para não estragar as telas próprias.
     void SetTheme(Theme* theme) override {
+        auto escuro = LvglThemeManager::GetInstance().GetTheme("dark");
         DisplayLockGuard lock(this);
         lv_obj_t* atual = lv_screen_active();
         if (tela_padrao_ != nullptr && atual != tela_padrao_) {
             lv_screen_load(tela_padrao_);
         }
-        SpiLcdDisplay::SetTheme(theme);
+        SpiLcdDisplay::SetTheme(escuro != nullptr ? escuro : theme);
+        if (DISPLAY_REDONDO) {
+            AjustarFaixas();
+        }
         if (atual != nullptr && lv_screen_active() != atual) {
             lv_screen_load(atual);
         }
@@ -253,13 +315,15 @@ private:
                s[2] == ':' && isdigit((unsigned char)s[3]) && isdigit((unsigned char)s[4]);
     }
 
+    // Layout padrão (usado enquanto ela fala, com o rosto) ajustado ao círculo.
     void AjustarLayoutPadrao() {
         const int w = width_;
         const int h = height_;
-        // Hora e status: mais para baixo e mais estreitos (cabem na curva de cima).
+
+        // Hora e status: na borda de cima, acima da cabeça do rosto.
         if (status_bar_ != nullptr) {
             lv_obj_set_width(status_bar_, w * 56 / 100);
-            lv_obj_align(status_bar_, LV_ALIGN_TOP_MID, 0, h * 8 / 100);
+            lv_obj_align(status_bar_, LV_ALIGN_TOP_MID, 0, h * 5 / 100);
         }
         if (status_label_ != nullptr) {
             lv_obj_set_width(status_label_, w * 56 / 100);
@@ -269,20 +333,23 @@ private:
             lv_obj_set_width(notification_label_, w * 56 / 100);
             lv_obj_align(notification_label_, LV_ALIGN_CENTER, 0, 0);
         }
-        // Ícones (Wi-Fi): logo abaixo da hora, sem a faixa de fundo.
+        // Ícones (Wi-Fi, mudo): pequenos, juntos, na borda de baixo do círculo.
         if (top_bar_ != nullptr) {
-            lv_obj_set_width(top_bar_, w * 46 / 100);
-            lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
-            lv_obj_align(top_bar_, LV_ALIGN_TOP_MID, 0, h * 18 / 100);
+            lv_obj_set_width(top_bar_, LV_SIZE_CONTENT);
+            lv_obj_set_flex_align(top_bar_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                                  LV_FLEX_ALIGN_CENTER);
+            lv_obj_set_style_pad_column(top_bar_, w / 40, 0);
+            lv_obj_set_style_pad_ver(top_bar_, 0, 0);
         }
-        // Texto de baixo (falas e dicas): mais para cima e mais estreito.
+        // Legenda: uma linha fina, na faixa livre embaixo do queixo do rosto.
         if (bottom_bar_ != nullptr) {
-            lv_obj_set_width(bottom_bar_, w * 68 / 100);
-            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_TRANSP, 0);
-            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 9 / 100));
+            lv_obj_set_width(bottom_bar_, w * 62 / 100);
+            lv_obj_set_style_radius(bottom_bar_, h / 20, 0);
+            lv_obj_set_style_pad_ver(bottom_bar_, 2, 0);
+            lv_obj_set_style_pad_hor(bottom_bar_, w / 34, 0);
         }
         if (chat_message_label_ != nullptr) {
-            lv_obj_set_width(chat_message_label_, w * 64 / 100);
+            lv_obj_set_width(chat_message_label_, w * 58 / 100);
             lv_obj_align(chat_message_label_, LV_ALIGN_CENTER, 0, 0);
         }
         // Rosto no centro do círculo.
@@ -290,6 +357,25 @@ private:
             lv_obj_align(emoji_box_, LV_ALIGN_CENTER, 0, h * 1 / 100);
         }
         ESP_LOGI(TAG, "Layout ajustado para tela redonda %dx%d", w, h);
+    }
+
+    // Distância da legenda até a borda de baixo: fica entre o queixo e os ícones.
+    int AlturaLegenda() const { return height_ * 11 / 100; }
+
+    // O tema pinta as faixas de cima e de baixo com fundo 50%; aqui:
+    //  - ícones sem faixa nenhuma, na borda de baixo;
+    //  - legenda numa faixa preta bem translúcida, entre o queixo e os ícones.
+    void AjustarFaixas() {
+        const int h = height_;
+        if (top_bar_ != nullptr) {
+            lv_obj_set_style_bg_opa(top_bar_, LV_OPA_TRANSP, 0);
+            lv_obj_align(top_bar_, LV_ALIGN_BOTTOM_MID, 0, -(h * 1 / 100));
+        }
+        if (bottom_bar_ != nullptr) {
+            lv_obj_set_style_bg_color(bottom_bar_, lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(bottom_bar_, LV_OPA_40, 0);
+            lv_obj_align(bottom_bar_, LV_ALIGN_BOTTOM_MID, 0, -AlturaLegenda());
+        }
     }
 
     void CriarTelasProprias() {
@@ -592,6 +678,7 @@ private:
 public:
     AssistenteBoard()
         : boot_button_(BOOT_BUTTON_GPIO) {
+        dns_reserva::Ativar();
         assistente::Inicializar();
         InitializeSpi();
         InitializeDisplay();

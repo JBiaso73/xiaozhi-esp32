@@ -42,7 +42,7 @@ BLOCO_CMAKE = f"""elseif(CONFIG_{SIMBOLO})
     set(BOARD_DIR "{PLACA}")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
     set(BUILTIN_ICON_FONT font_material_symbols_16_4)
-    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_128)
+    set(DEFAULT_EMOJI_COLLECTION main/boards/{PLACA}/rosto)
     # Telas feitas no LVGL Pro (assistente/ui_lvglpro): C gerado pelo "lvglpro generate".
     set(ASSISTENTE_UI_DIR ${{CMAKE_CURRENT_SOURCE_DIR}}/../assistente/ui_lvglpro)
     file(GLOB ASSISTENTE_UI_SOURCES

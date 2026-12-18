@@ -1,0 +1,43 @@
+# Baixa todo mês a tabela oficial de preços de remédios da CMED/Anvisa e publica
+# um índice pequeno no ramo "precos", que a assistente consulta por voz.
+# Roda sozinho às segundas; só publica quando sai uma lista nova.
+
+name: Preços de Remédios (CMED)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 11 * * 1"   # segunda-feira, 8h23 em Brasília
+
+permissions:
+  contents: write
+
+jobs:
+  precos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v7
+
+      - name: Gerar índice a partir da lista mais recente
+        run: |
+          python3 -m pip install --quiet openpyxl || python3 -m pip install --quiet --break-system-packages openpyxl
+          python3 assistente/gerar_precos.py /tmp/precos
+
+      - name: Publicar no ramo "precos"
+        run: |
+          NOVO=$(head -1 /tmp/precos/LEIA-ME.txt)
+          ATUAL=$(curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/precos/LEIA-ME.txt" | head -1 || true)
+          if [ "$NOVO" = "$ATUAL" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "A lista não mudou: $NOVO"
+            exit 0
+          fi
+          cd /tmp/precos
+          rm -f lista_pmc.xlsx
+          git init -q -b precos
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "$NOVO"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" precos
+          echo "Publicado: $NOVO"

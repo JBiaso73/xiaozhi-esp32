@@ -1,0 +1,95 @@
+CAIXA DA SOPHIA v3 — "SEIXO"  (JDB Teck)
+=========================================
+
+Uma forma só, como um seixo em pé (108 mm de largura, 145 mm de altura).
+Ela se divide só em duas linhas horizontais: a cabeça gira sobre o corpo, e a
+tampa do topo é onde se toca.
+
+O QUE MUDOU (os 7 pontos da v1)
+  1. Parafusos da cabeça: não há mais nenhum de acesso difícil. Tudo é apertado
+     por cima, pela abertura do topo (45 mm), antes de pôr a tampa.
+  2. Cabeça mole: a cabeça agora se APOIA na borda do corpo (anel de 108 mm), não
+     fica pendurada no servo. O servo só gira; o braço dele entra num rebaixo do
+     piso da cabeça com folga para cima. Dois parafusos com espaçador seguram a
+     cabeça se alguém levantar a Sophia por ela, sem apertar (0,4 mm de folga).
+  3. Fios: janela de 16 x 14 mm na cabeça e um arco largo no deck, que acompanha
+     o giro. Passam os conectores da tela e do toque juntos.
+  4 e 6. Desenho: uma silhueta contínua e simétrica, sem "peças empilhadas",
+     discreta para uma mesa de consultório. A tela fica numa faceta plana,
+     inclinada 14 graus para quem está sentado.
+  5. Chave liga/desliga redonda (furo de 16 mm, a sua) e entrada USB-C atrás.
+  7. Impressão: paredes cheias de 2,4 mm, nenhuma face visível com balanço acima
+     de 45 graus, nada de suporte. Configurações abaixo.
+
+PEÇAS (STL já na posição de imprimir; sem suporte)
+  sophia_v3_corpo.stl       em pé, piso na mesa (use brim de 5 mm)
+  sophia_v3_cabeca.stl      em pé, piso da cabeça na mesa
+  sophia_v3_tampa.stl       em pé, borda na mesa
+  sophia_v3_deck.stl        de cabeça para baixo (já vem assim)
+  sophia_v3_espacadores.stl 2 tubinhos
+
+CONFIGURAÇÃO PARA O PLA SILK SOL3D (para as camadas não se separarem)
+  Bico 215 a 225 °C (a etiqueta vai de 190 a 230; o silk cola melhor no quente)
+  Mesa 55 a 60 °C
+  Ventoinha 50 a 70 % (vento demais separa as camadas); 100 % só nas pontes
+  Velocidade: parede de fora 40 mm/s, de dentro 60 mm/s, pontes 25 mm/s
+  Camada 0,16 mm (curvas mais lisas) ou 0,20 mm
+  Paredes: 6 perímetros (com bico 0,4 a parede de 2,4 mm fica cheia, sem vãos)
+  Topo e fundo: 5 camadas; enchimento 15 % (só a tampa é maciça)
+  Costura alinhada atrás, na mesma posição em todas as peças: assim a divisão
+  das duas cores do filamento bicolor fica alinhada entre corpo e cabeça
+  "Passar a ferro" (ironing) na camada de cima: a borda do corpo, onde a cabeça
+  desliza, fica lisa
+  Filamento seco (50 °C por 4 a 6 h se o pacote ficou aberto) e sem vento na
+  impressora; se ainda aparecer fresta entre camadas, fluxo +2 % ou bico +5 °C
+
+LISTA DE MATERIAL
+  3 parafusos M3 x 10 cabeça escareada (deck no corpo)
+  2 parafusos M3 x 16 + 2 arruelas M3 (retenção da cabeça) + os 2 espaçadores
+  4 parafusos M2 x 6 (placa perfurada)
+  parafusos que vêm com o servo (2 das abas + 1 do braço)
+  6 ímãs de neodímio 6 x 2 mm (3 na cabeça, 3 na tampa)
+  chave gangorra redonda de 16 mm
+  conector USB-C fêmea de 2 pinos (só energia), colado por dentro
+  4 pezinhos de borracha adesivos de 10 mm
+  capacitor de 470 a 1000 uF (servo)
+
+LIGAÇÃO DA ENERGIA
+  USB-C (+) -> chave -> 5V da placa (ESP32, amplificador e servo)
+  USB-C (-) -> GND
+  Para gravar por cabo no USB do próprio ESP32, deixe a chave desligada.
+
+MONTAGEM
+  1. Corpo: alto-falante no anel do piso (cola quente). Microfone no anel da
+     frente, com o furinho da plaquinha virado para o furo do corpo (vede a volta
+     com cola quente). Chave: encaixa por fora, com pressão. USB-C: por dentro,
+     com cola quente. Pezinhos embaixo.
+  2. Placa perfurada nos 4 pinos do piso (M2 x 6). Ligue tudo.
+  3. Deck: servo por baixo (abas nos pinos, parafusos do servo). Ligue a Sophia
+     uma vez para o servo ir ao centro e desligue. Braço reto apontando
+     frente-trás e o parafuso central do braço. Encaixe o deck no corpo, com a
+     janela em arco do lado ESQUERDO (olhando de frente), e prenda com os 3 M3
+     escareados por cima.
+  4. Passe os fios da tela e do toque pela janela do deck.
+  5. Cabeça: desça por cima; o braço do servo entra no rebaixo do piso e a borda
+     da cabeça apoia na borda do corpo. Pela abertura do topo: um espaçador em
+     cada fenda em arco e os parafusos M3 x 16 com arruela. Aperte até encostar.
+     A cabeça deve girar solta, sem balançar.
+  6. Tela: pela abertura do topo, com a aba dos pinos para BAIXO. Ela desliza
+     nos trilhos até o batente. Uma gota de cola quente em cima.
+  7. Tampa: sensor de toque no bolso, com a face sensível encostada no teto
+     (fita dupla face). Ímãs: cole os 3 da cabeça com o mesmo polo para cima;
+     para cada um da tampa, encoste no da cabeça para achar o lado certo e cole
+     (cola instantânea). A tampa encaixa e centraliza sozinha.
+
+PROGRAMA
+  Com a aba da tela para baixo a imagem fica girada 90 graus. Quando a v3
+  estiver montada, peça a atualização que gira a imagem (é só configuração,
+  vai por atualização remota). A Sophia atual (caixa v1) continua como está.
+
+AJUSTES (no topo do sophia_seixo.scad)
+  folga             encaixes justos ou soltos demais (padrão 0,3)
+  R, A1, A2, n1, n2 tamanho e forma do seixo
+  z_tela, tela_inclina   altura e inclinação da tela
+  chave_furo_d, usb_x, usb_z   chave e USB-C
+  sv_lobo_d, sv_lobo_dist      ressalto do servo

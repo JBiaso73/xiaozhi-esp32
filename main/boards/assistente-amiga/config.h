@@ -45,6 +45,19 @@
 #define TOUCH_BUTTON_GPIO       GPIO_NUM_14
 #define TOUCH_LONG_PRESS_MS     1500
 
+// --- Servo SG90: a cabeça "olha em volta" enquanto escuta -----------------
+//  SG90       ->  ESP32-S3
+//  laranja    ->  GPIO 17 (sinal)
+//  vermelho   ->  5V      (com um capacitor de 470 a 1000 uF entre 5V e GND, perto do servo)
+//  marrom     ->  GND
+//  Sem servo ligado não acontece nada: o pino só gera pulsos.
+#define SERVO_GPIO             GPIO_NUM_17
+#define SERVO_CENTRO_GRAUS     90    // ajuste se a cabeça não ficar de frente
+#define SERVO_AMPLITUDE_GRAUS  30    // quanto ela vira para cada lado (máx. 35: fenda dos fios da caixa)
+#define SERVO_INVERTIDO        0     // 1 se ela virar para o lado contrário do esperado
+#define SERVO_PULSO_MIN_US     500   // pulso para 0 grau (SG90)
+#define SERVO_PULSO_MAX_US     2400  // pulso para 180 graus (SG90)
+
 // --- Segredos e endereços (gerados pelo assistente/instalar_placa.py) --------
 #if __has_include("gerado.h")
 #include "gerado.h"

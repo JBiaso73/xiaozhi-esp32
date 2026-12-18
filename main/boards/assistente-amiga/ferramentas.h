@@ -10,6 +10,7 @@
 //  - "sinal de vida" a cada poucos minutos, para o dono saber se está online
 //  - nível do microfone no painel (diagnóstico à distância)
 //  - modo vigia: fora do horário, barulho forte gera um e-mail de aviso
+//  - internet: clima, notícias, pesquisa e câmbio (ver internet.h)
 
 #include <cstdint>
 #include <string>
@@ -49,6 +50,14 @@ void MedirSom(const int16_t* amostras, int quantidade, int cortes);
 // Quantos bits o som do microfone é deslocado (12 = padrão do XiaoZhi).
 // Maior = menos ganho. Ajustado à distância pelo MIC_AJUSTE_DB do Apps Script.
 int DeslocamentoMic();
+
+// true se o microfone está ouvindo voz ou barulho agora (bem acima do ruído de fundo).
+// O servo usa para não se mexer enquanto alguém fala (o motor faz barulho).
+bool SomAgora();
+
+// Endereço do repositório no GitHub (raw), tirado da URL da atualização remota.
+// Ex.: https://raw.githubusercontent.com/dono/xiaozhi-esp32 . Vazio se não houver.
+std::string EnderecoRepositorio();
 
 // O codec informa a energia média de cada canal do microfone e qual está em uso.
 void InformarCanais(float energia_esquerda, float energia_direita, bool usando_direito);
