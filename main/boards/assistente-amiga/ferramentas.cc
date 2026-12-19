@@ -33,6 +33,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #define TAG "Assistente"
 
@@ -79,6 +80,17 @@ std::atomic<int> g_mic_cortes{0};          // amostras saturadas desde o último
 std::atomic<int> g_canal_esq{0};           // energia média dos canais (diagnóstico)
 std::atomic<int> g_canal_dir{0};
 std::atomic<bool> g_canal_direito{false};  // true = o som está vindo pelo canal direito             // mudanças no sensor de toque desde o último relatório
+
+// Lembretes que já venceram e ainda não foram ditos. O Apps Script marca o
+// lembrete como entregue no momento em que o manda para cá: se a Sophia
+// estiver ocupada nessa hora, ele fica nesta fila até ela poder falar.
+struct AvisoPendente {
+    std::string texto;
+    int64_t chegou_ms;
+};
+std::mutex g_avisos_mutex;
+std::vector<AvisoPendente> g_avisos;  // protegido por g_avisos_mutex
+constexpr int64_t kValidadeAvisoMs = 2 * 60 * 60 * 1000;  // depois de 2 h não fala mais
 
 int64_t AgoraMs() {
     return esp_timer_get_time() / 1000;
@@ -323,14 +335,47 @@ void VerificarLembretes() {
     if (texto.empty()) {
         return;
     }
-    ESP_LOGI(TAG, "Lembrete: %s", texto.c_str());
+    ESP_LOGI(TAG, "Lembrete recebido: %s", texto.c_str());
+    std::lock_guard<std::mutex> trava(g_avisos_mutex);
+    g_avisos.push_back({texto, AgoraMs()});
+}
 
-    auto& app = Application::GetInstance();
-    app.Schedule([texto]() {
-        auto& app = Application::GetInstance();
-        if (app.GetDeviceState() != kDeviceStateIdle) {
+// Fala o primeiro lembrete da fila, se o aparelho estiver em espera.
+// Chamada a cada segundo pela tarefa de fundo.
+void AvisarLembretePendente() {
+    // Um aviso por vez: dá tempo de o anterior virar conversa antes do próximo.
+    static int64_t proximo_ms = 0;
+    const int64_t agora = AgoraMs();
+    if (agora < proximo_ms) {
+        return;
+    }
+    std::string texto;
+    int64_t chegou_ms = 0;
+    {
+        std::lock_guard<std::mutex> trava(g_avisos_mutex);
+        while (!g_avisos.empty() && agora - g_avisos.front().chegou_ms > kValidadeAvisoMs) {
+            ESP_LOGW(TAG, "Lembrete vencido há mais de 2 h, não será falado: %s",
+                     g_avisos.front().texto.c_str());
+            g_avisos.erase(g_avisos.begin());
+        }
+        if (g_avisos.empty()) {
             return;
         }
+        texto = g_avisos.front().texto;
+        chegou_ms = g_avisos.front().chegou_ms;
+        g_avisos.erase(g_avisos.begin());
+    }
+    proximo_ms = agora + 30 * 1000;
+    Application::GetInstance().Schedule([texto, chegou_ms]() {
+        auto& app = Application::GetInstance();
+        if (app.GetDeviceState() != kDeviceStateIdle) {
+            // Ficou ocupada entre a checagem e agora: volta para a frente da fila.
+            ESP_LOGI(TAG, "Lembrete adiado (aparelho ocupado): %s", texto.c_str());
+            std::lock_guard<std::mutex> trava(g_avisos_mutex);
+            g_avisos.insert(g_avisos.begin(), {texto, chegou_ms});
+            return;
+        }
+        ESP_LOGI(TAG, "Lembrete: %s", texto.c_str());
         g_silencio_ate_ms = static_cast<uint32_t>(AgoraMs() + 5000);  // o próprio aviso não conta
         app.Alert(kStatusLembrete, texto.c_str(), "winking", Lang::Sounds::OGG_POPUP);
 #if LEMBRETE_FALADO
@@ -423,6 +468,10 @@ void TarefaVigia(void*) {
                      g_mic_atual.load() / 10, g_mic_fundo.load() / 10,
                      g_canal_direito.load() ? "DIREITO" : "esquerdo", g_canal_esq.load(), g_canal_dir.load(),
                      g_vigia_ativo.load() ? "ligado" : "desligado");
+        }
+
+        if (ocioso) {
+            AvisarLembretePendente();
         }
 
         if (segundo % kSegundosPorCiclo == 0 && ocioso) {
