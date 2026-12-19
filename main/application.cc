@@ -577,7 +577,8 @@ void Application::InitializeProtocol() {
     });
 
     protocol_->OnIncomingAudio([this](std::unique_ptr<AudioStreamPacket> packet) {
-        if (GetDeviceState() == kDeviceStateSpeaking) {
+        // Depois de interrompida, descarta o resto da fala que o servidor ainda manda.
+        if (GetDeviceState() == kDeviceStateSpeaking && !aborted_) {
             audio_service_.PushPacketToDecodeQueue(std::move(packet));
         }
     });
@@ -838,7 +839,12 @@ void Application::HandleToggleChatEvent() {
         }
         SetListeningMode(mode);
     } else if (state == kDeviceStateSpeaking) {
+        // Toque durante a fala: cala na hora (sem terminar o que já chegou)
+        // e fica ouvindo, igual a chamar o nome.
         AbortSpeaking(kAbortReasonNone);
+        audio_service_.ResetDecoder();
+        play_popup_on_listening_ = true;
+        SetListeningMode(GetDefaultListeningMode());
     } else if (state == kDeviceStateListening) {
         protocol_->CloseAudioChannel();
     }
@@ -946,6 +952,9 @@ void Application::HandleWakeWordDetectedEvent() {
             // Re-enable wake word detection as it was stopped by the detection itself
             audio_service_.EnableWakeWordDetection(true);
         } else {
+            // Cala na hora: descarta a fala que ainda estava na fila de reprodução
+            // (sem isso ela termina o trecho já recebido antes de ouvir).
+            audio_service_.ResetDecoder();
             // Play popup sound and start listening again
             play_popup_on_listening_ = true;
             SetListeningMode(GetDefaultListeningMode());
