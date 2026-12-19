@@ -489,7 +489,7 @@ private:
             ultimo_cartao_ = proximo;
             if (cartao_ != nullptr && texto_cartao_ != nullptr) {
                 lv_label_set_text(texto_cartao_, proximo.c_str());
-                lv_obj_set_flag(cartao_, LV_OBJ_FLAG_HIDDEN, proximo.empty());
+                lv_obj_add_flag(cartao_, LV_OBJ_FLAG_HIDDEN);  // só as bolinhas no anel; o texto ela fala quando perguntam
             }
         }
     }
